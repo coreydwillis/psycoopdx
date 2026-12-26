@@ -766,12 +766,19 @@ namespace BrainTumbler
         // Takes the leftover level out of the game's settings file
         public static void ForgetCutLevel(string gameDir)
         {
+            var ini = Path.Combine(gameDir, "psygraphics.ini");
+            string original;
+            try { original = File.ReadAllText(ini); }
+            catch (FileNotFoundException) { return; }
+            var cleaned = Regex.Replace(original, "cut_level_[a-z0-9_]+,?", "");
+            if (cleaned == original) return;
+            var temp = ini + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try
             {
-                var ini = Path.Combine(gameDir, "psygraphics.ini");
-                File.WriteAllText(ini, Regex.Replace(File.ReadAllText(ini), "cut_level_[a-z0-9_]+,?", ""), new UTF8Encoding(false));
+                File.WriteAllText(temp, cleaned, new UTF8Encoding(false));
+                File.Replace(temp, ini, null);
             }
-            catch (Exception) { }
+            finally { File.Delete(temp); }
         }
 
         public static string FindBundledXInputProxy()

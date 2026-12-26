@@ -158,12 +158,23 @@ namespace BrainTumbler
 
         // The game reads its settings file when it starts. The level is taken out again after that, so that
         // starting the game from Steam later opens the story.
-        void ForgetCutLevel()
+        void ForgetCutLevel(bool reportFailure = true)
         {
             if (string.IsNullOrEmpty(cutLevelGameDir)) return;
             // Settings may now point to a different installation.
-            LauncherCore.ForgetCutLevel(cutLevelGameDir);
-            cutLevelGameDir = null;
+            try
+            {
+                LauncherCore.ForgetCutLevel(cutLevelGameDir);
+                cutLevelGameDir = null;
+            }
+            catch (Exception ex)
+            {
+                // The watcher retries on each tick. Report a persistent error when it stops.
+                if (reportFailure)
+                    MessageDialog.Show(this, "Cut Content",
+                        "Could not clear the selected level. Start Single Player from Brain Tumbler before opening the game from Steam or GOG.\n\n" + ex.Message,
+                        Severity.Error);
+            }
         }
     }
 }

@@ -1564,7 +1564,7 @@ namespace BrainTumbler
             {
                 gameSeen = true;
                 gameLastSeen = now;
-                if (window && (now - gameStarted).TotalSeconds > 20) ForgetCutLevel();
+                if (window && (now - gameStarted).TotalSeconds > 20) ForgetCutLevel(false);
                 if (!gamePlaying && (window || (now - gameStarted).TotalSeconds > 20))
                 {
                     gamePlaying = true;

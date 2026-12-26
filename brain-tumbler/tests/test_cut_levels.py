@@ -205,6 +205,26 @@ class TestCutLevels(unittest.TestCase):
         cut_content.remove(self.game)
         self.assertEqual(self.contents(), self.before)
 
+    def test_manifest_name_alone_cannot_claim_a_mod(self) -> None:
+        mod = self.packs / "ACTIONLAND.ppf"
+        mod.write_bytes(b"another mod")
+        (self.packs / "brain-tumbler-cut-content.txt").write_text("Brain Tumbler cut content v1\nACTIONLAND.ppf\n")
+        self.before = self.contents()
+        self.fails("already in the game folder")
+        cut_content.remove(self.game)
+        self.assertEqual(mod.read_bytes(), b"another mod")
+
+    def test_replaced_pack_survives_refresh_and_removal(self) -> None:
+        cut_content.add(self.image, self.game, lambda text: None)
+        mod = self.packs / "ACTIONLAND.apf"
+        mod.write_bytes(b"changed sounds")
+        self.before = self.contents()
+        self.assertNotIn("actionland", [level.name for level in cut_content.levels(self.game)])
+        self.fails("already in the game folder")
+        cut_content.remove(self.game)
+        self.assertEqual(mod.read_bytes(), b"changed sounds")
+        self.assertFalse((self.packs / "ACTIONLAND.ppf").exists())
+
     def test_bad_discs(self) -> None:
         bad = self.folder / "bad.iso"
         self.fails("can't be opened", self.folder / "missing.iso")

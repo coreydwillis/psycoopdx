@@ -1010,23 +1010,12 @@ Bytes read_file(const fs::path &path) {
     return s.str();
 }
 
-fs::path part_path(fs::path path) { return path += ".part"; }
-
-/* Files are written beside the real ones first. Renaming then replaces a file that's there, on every system. */
-void write_part(const fs::path &path, const Bytes &data) {
-    std::ofstream f(part_path(path), std::ios::binary | std::ios::trunc);
+/* A private staging folder keeps unrelated .part files out of cleanup. */
+void write_file(const fs::path &path, const Bytes &data) {
+    std::ofstream f(path, std::ios::binary | std::ios::trunc);
     f.write(data.data(), (std::streamsize)data.size());
     f.close();
-    if (!f) {
-        std::error_code ignored;
-        fs::remove(part_path(path), ignored);
-        throw Error("can't write to the game folder. Check that there's enough free space, and that you can change files there");
-    }
-}
-
-void write_file(const fs::path &path, const Bytes &data) {
-    write_part(path, data);
-    fs::rename(part_path(path), path);
+    if (!f) throw Error("can't write to the game folder. Check the free space and folder permissions");
 }
 
 /* A file's real path, whatever case its name has. */
@@ -1052,32 +1041,48 @@ fs::path pack_folder(const fs::path &game) {
     throw Error("the game's level files weren't found");
 }
 
-/* The files that this program added. Nothing else in the folder is ever changed. */
-std::vector<std::string> added_files(const fs::path &folder) {
+/* Check both name and contents before replacing or removing a pack. This detects accidental edits
+ * and replacement mods, not malicious changes to both a pack and its local manifest. */
+const char LIST_HEADER[] = "Brain Tumbler cut content v1";
+std::string record(const std::string &name, const Bytes &data) {
+    uint64_t checksum = 14695981039346656037ULL;
+    for (unsigned char c : data) checksum = (checksum ^ c) * 1099511628211ULL;
+    return name + "\t" + std::to_string(data.size()) + "\t" + hex(checksum);
+}
+
+std::vector<std::string> added_files(const fs::path &folder, Bytes *verified = nullptr) {
     std::vector<std::string> names;
-    std::ifstream f(folder / LIST_NAME);
-    for (std::string line; std::getline(f, line);) {
-        if (!line.empty() && line.back() == '\r') line.pop_back();
-        /* Only names that this program could have made, in case the list was changed. */
-        for (const Source &s : sources()) {
-            for (const Level &l : s.levels) {
-                if (line == std::string(l.code) + ".ppf" || line == std::string(l.code) + ".apf") names.push_back(line);
+    std::ifstream f(folder / LIST_NAME, std::ios::binary);
+    std::string line;
+    if (!std::getline(f, line) || line != LIST_HEADER) return names;
+    std::vector<std::string> records;
+    while (std::getline(f, line)) records.push_back(line);
+    for (const Source &s : sources()) {
+        for (const Level &l : s.levels) {
+            for (const char *end : {".ppf", ".apf"}) {
+                std::string name = std::string(l.code) + end;
+                fs::path path = folder / name;
+                if (!fs::is_regular_file(fs::symlink_status(path))) continue;
+                std::string expected = record(name, read_file(path));
+                if (std::find(records.begin(), records.end(), expected) != records.end()) {
+                    names.push_back(name);
+                    if (verified) *verified += expected + "\n";
+                }
             }
         }
     }
     return names;
 }
 
+const char STAGE_NAME[] = "brain-tumbler-cut-content.tmp";
+
 void remove_added(const fs::path &folder) {
-    for (const std::string &name : added_files(folder)) {
-        fs::remove(folder / name);
-        fs::remove(part_path(folder / name));
-    }
+    if (fs::exists(folder / STAGE_NAME)) throw Error("Check brain-tumbler-cut-content.tmp before removing levels. A conversion may still be running.");
+    for (const std::string &name : added_files(folder)) fs::remove(folder / name);
     fs::remove(folder / LIST_NAME);
 }
 
-bool installed(const fs::path &folder, const Level &level) {
-    std::vector<std::string> names = added_files(folder);
+bool installed(const fs::path &folder, const Level &level, const std::vector<std::string> &names) {
     for (const char *end : {".ppf", ".apf"}) {
         std::string name = std::string(level.code) + end;
         if (std::find(names.begin(), names.end(), name) == names.end() || !fs::exists(folder / name)) return false;
@@ -1127,16 +1132,18 @@ void add(const fs::path &image, const fs::path &game) {
             names.push_back(name);
         }
     }
-    /* The list comes first, so that a conversion that's cut off can still be taken away. */
-    auto write_list = [&](const std::vector<std::string> &files) {
-        Bytes text = "Files that Brain Tumbler added from a disc image. Settings > Cut Content removes them.\n";
-        for (const std::string &n : files) text += n + "\n";
-        write_file(folder / LIST_NAME, text);
+    fs::path stage = folder / STAGE_NAME;
+    if (!fs::create_directory(stage)) throw Error("A conversion is running or an earlier one was interrupted. Check brain-tumbler-cut-content.tmp in the level folder.");
+    Bytes manifest = std::string(LIST_HEADER) + "\n";
+    auto prepare = [&](const std::string &name, const Bytes &data) {
+        write_file(stage / name, data);
+        manifest += record(name, data) + "\n";
     };
-    write_list(names);
-    auto remove_parts = [&] {
+    auto cleanup = [&] {
         std::error_code ignored;
-        for (const std::string &n : names) fs::remove(part_path(folder / n), ignored);
+        for (const auto &name : names) fs::remove(stage / name, ignored);
+        fs::remove(stage / LIST_NAME, ignored);
+        fs::remove(stage, ignored);
     };
     try {
         for (size_t i = 0; i < levels.size(); i++) {
@@ -1148,41 +1155,40 @@ void add(const fs::path &image, const fs::path &game) {
             } catch (const Error &e) {
                 throw Error(std::string(l.title) + " couldn't be converted: " + e.what());
             }
-            write_part(folder / (std::string(l.code) + ".ppf"), pack);
+            prepare(std::string(l.code) + ".ppf", pack);
             fs::path sounds = find_file(folder, std::string(l.base) + ".apf");
             if (sounds.empty()) throw Error(std::string(l.base) + ".apf is missing from the game");
-            write_part(folder / (std::string(l.code) + ".apf"), read_file(sounds));
+            prepare(std::string(l.code) + ".apf", read_file(sounds));
         }
+        // Keep both records until all renames succeed, so interrupted replacements remain removable.
+        Bytes pending = manifest;
+        if (added_files(folder, &pending) != before) throw Error("The installed levels changed during conversion. Try again.");
+        for (const auto &name : names) {
+            if (std::find(before.begin(), before.end(), name) == before.end() && !find_file(folder, name).empty())
+                throw Error(name + " appeared during conversion");
+        }
+        auto publish = [&](const Bytes &text) {
+            write_file(stage / LIST_NAME, text);
+            fs::rename(stage / LIST_NAME, folder / LIST_NAME);
+        };
+        publish(pending);
+        for (const auto &name : names) fs::rename(stage / name, folder / name);
+        if (!before.empty()) publish(manifest);
     } catch (...) {
-        /* Levels from an earlier time stay as they were. */
-        remove_parts();
-        try {
-            if (before.empty()) fs::remove(folder / LIST_NAME);
-            else write_list(before);
-        } catch (...) {}
+        cleanup();
         throw;
     }
-    try {
-        for (const Level &l : levels) {
-            for (const char *end : {".ppf", ".apf"}) {
-                fs::path path = folder / (std::string(l.code) + end);
-                fs::rename(part_path(path), path);
-            }
-        }
-    } catch (...) {
-        /* The list keeps every name, so whatever is there can still be removed. */
-        remove_parts();
-        throw;
-    }
+    cleanup();
     say({"done", std::to_string(levels.size())});
 }
 
 /* Which levels are ready to play: tweak name, title and description. */
 void list(const fs::path &game) {
     fs::path folder = pack_folder(game);
+    const auto names = added_files(folder);
     for (const Source &s : sources()) {
         for (const Level &l : s.levels) {
-            if (installed(folder, l)) say({"level", lower(l.code), l.title, l.about});
+            if (installed(folder, l, names)) say({"level", lower(l.code), l.title, l.about});
         }
     }
 }

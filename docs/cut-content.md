@@ -47,7 +47,7 @@ cut-levels remove GAME        takes them out
 
 It prints one line for each step, with tabs between the words. `note` lines say what was left out of a level.
 
-For each level it writes `<LEVEL>.ppf` and `<LEVEL>.apf` beside the game's own. `brain-tumbler-cut-content.txt` in the same folder lists what it added. If converting fails, levels from an earlier time stay as they were. It stops if a file with one of those names is already there and isn't on the list.
+For each level it writes `<LEVEL>.ppf` and `<LEVEL>.apf` beside the game's own. `brain-tumbler-cut-content.txt` in the same folder records the name, size and checksum of each converted file. If another mod replaces a file, Brain Tumbler leaves it alone when removing levels and stops before converting again. It prepares the new files in a temporary folder before replacing any levels. If a conversion is interrupted, make sure no converter is running before moving the leftover 'brain-tumbler-cut-content.tmp' folder out of the level folder.
 
 A new `.ppf` starts as a copy of a PC level's, which brings Raz's scripts, models and textures. The program then takes out that level's own script and adds the scene, models and textures from the disc. The `.apf` is a plain copy.
 
