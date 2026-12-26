@@ -305,9 +305,9 @@ The app asks when the front page opens or you come back to it, and again while i
 
 ## Automatic Updates
 
-When it opens, Brain Tumbler checks this repository's releases on GitHub. If there's a newer version, a notice with an **Update Now** button appears on the front page, and in Settings. **What's New** opens the release notes. You can check again with **Menu > Check for Updates** in Settings.
+When it opens, Brain Tumbler checks this repository's releases on GitHub. If there's a newer version, a notice with an **Update Now** button appears on the front page, and in Settings. **What's New** opens the release notes. You can check again with **Menu > Updates > Check for Updates** in Settings.
 
-Normally an update is offered once its release is marked official. To get new versions earlier, turn on **Menu > Get Test Versions** in Settings. The app then offers pre-releases too, marked **(test version)**, and installs them the same way. It's on from the start if the version you're running has a label like `2.0.0-rc.1`. Turning it off keeps the version you have until a newer official one is out. In the Flatpak, test versions are installed separately, next to the official one, so the menu opens the [page to install them from](https://coreydwillis.github.io/brain-tumbler/linux.html).
+Normally an update is offered once its release is marked official. To get new versions earlier, turn on **Menu > Updates > Get Test Versions** in Settings. The app then offers pre-releases too, marked **(test version)**, and installs them the same way. It's on from the start if the version you're running has a label like `2.0.0-rc.1`. Turning it off keeps the version you have until a newer official one is out. In the Flatpak, test versions are installed separately, next to the official one, so the menu opens the [page to install them from](https://coreydwillis.github.io/brain-tumbler/linux.html).
 
 Your choice is kept in `config.json` as `test_versions` on Linux (not in the Flatpak, where it's the version you installed), in the registry under `HKCU\Software\BrainTumbler` on Windows, and in the app's preferences on Mac.
 

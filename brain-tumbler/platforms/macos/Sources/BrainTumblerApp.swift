@@ -2239,29 +2239,31 @@ struct ContentView: View {
             }
             .buttonStyle(.bordered)
             Menu("Menu") {
-                Button("Check for Updates") { checkUpdates(manual: true) }
-                Toggle("Get Test Versions", isOn: Binding(get: { testVersions }, set: { setTestVersions($0) }))
-                    .disabled(isUpdating)
-                Button("Reset to Recommended") { askReset = .recommended }
-                Button("Reset to Game Defaults") { askReset = .gameDefaults }
-                Button("Open Settings Folder") {
-                    let folder = MacLauncherCore.launcherConfigURL.deletingLastPathComponent()
-                    try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                    NSWorkspace.shared.open(folder)
+                Menu("Updates") {
+                    Button("Check for Updates") { checkUpdates(manual: true) }
+                    Toggle("Get Test Versions", isOn: Binding(get: { testVersions }, set: { setTestVersions($0) }))
+                        .disabled(isUpdating)
                 }
-                Button("Open Multiplayer Mods Folder") {
-                    let folder = FileManager.default.homeDirectoryForCurrentUser
-                        .appendingPathComponent("Library/Application Support/BrainTumblerMultiplayer/mods", isDirectory: true)
-                    try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                    NSWorkspace.shared.open(folder)
-                }
-                Button("Open Multiplayer Logs") {
-                    let logs = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs", isDirectory: true)
-                    let log = logs.appendingPathComponent("brain-tumbler.log")
-                    if FileManager.default.fileExists(atPath: log.path) {
-                        NSWorkspace.shared.activateFileViewerSelecting([log])
-                    } else {
-                        NSWorkspace.shared.open(logs)
+                Menu("Advanced") {
+                    Button("Open Settings Folder") {
+                        let folder = MacLauncherCore.launcherConfigURL.deletingLastPathComponent()
+                        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                        NSWorkspace.shared.open(folder)
+                    }
+                    Button("Open Multiplayer Mods Folder") {
+                        let folder = FileManager.default.homeDirectoryForCurrentUser
+                            .appendingPathComponent("Library/Application Support/BrainTumblerMultiplayer/mods", isDirectory: true)
+                        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                        NSWorkspace.shared.open(folder)
+                    }
+                    Button("Open Multiplayer Logs") {
+                        let logs = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs", isDirectory: true)
+                        let log = logs.appendingPathComponent("brain-tumbler.log")
+                        if FileManager.default.fileExists(atPath: log.path) {
+                            NSWorkspace.shared.activateFileViewerSelecting([log])
+                        } else {
+                            NSWorkspace.shared.open(logs)
+                        }
                     }
                 }
             }

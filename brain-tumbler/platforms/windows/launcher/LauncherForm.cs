@@ -189,28 +189,30 @@ namespace BrainTumbler
                 appearance.DropDownItems.Add(item);
             }
             menu.Items.Add(appearance);
-            menu.Items.Add(new ToolStripSeparator());
-            menu.Items.Add("Check for Updates", null, (o, e) => CheckUpdatesAsync(true));
+            var updates = new ToolStripMenuItem("Updates");
+            updates.DropDownItems.Add("Check for Updates", null, (o, e) => CheckUpdatesAsync(true));
             var tests = new ToolStripMenuItem("Get Test Versions") { Checked = LauncherCore.TestVersions, Enabled = !updating };
             tests.Click += (o, e) => SetTestVersions(!tests.Checked);
-            menu.Items.Add(tests);
-            menu.Items.Add("Reset to Recommended", null, (o, e) => ConfirmReset("Reset to Recommended", ApplyRecommendedDefaults));
-            menu.Items.Add("Reset to Game Defaults", null, (o, e) => ConfirmReset("Reset to Game Defaults", ApplyGameDefaults));
-            menu.Items.Add("Open Settings Folder", null, (o, e) =>
+            updates.DropDownItems.Add(tests);
+            menu.Items.Add(updates);
+            var advanced = new ToolStripMenuItem("Advanced");
+            advanced.DropDownItems.Add("Open Settings Folder", null, (o, e) =>
                 WindowsFiles.OpenFolder(Path.GetDirectoryName(LauncherCore.ConfigPath)));
             var gameDir = tbGameDir.Text.Trim();
             if (LauncherCore.IsValidGameDir(gameDir))
             {
                 var modsDir = Path.Combine(gameDir, "brain_tumbler_mods");
-                menu.Items.Add("Open Multiplayer Mods Folder", null, (o, e) =>
+                advanced.DropDownItems.Add("Open Multiplayer Mods Folder", null, (o, e) =>
                 {
                     try { Directory.CreateDirectory(modsDir); } catch (Exception) { }
                     WindowsFiles.OpenFolder(Directory.Exists(modsDir) ? modsDir : gameDir);
                 });
                 // brain-tumbler.log is in the game's folder
-                menu.Items.Add("Open Multiplayer Logs", null, (o, e) => WindowsFiles.OpenFolder(gameDir));
-                menu.Items.Add("Remove Multiplayer From the Game", null, (o, e) => RemoveMultiplayer(gameDir));
+                advanced.DropDownItems.Add("Open Multiplayer Logs", null, (o, e) => WindowsFiles.OpenFolder(gameDir));
+                advanced.DropDownItems.Add(new ToolStripSeparator());
+                advanced.DropDownItems.Add("Remove Multiplayer From the Game", null, (o, e) => RemoveMultiplayer(gameDir));
             }
+            menu.Items.Add(advanced);
             FluentMenu.Apply(menu, this);
             menu.Show(anchor, new Point(0, anchor.Height + Theme.S(2)));
         }

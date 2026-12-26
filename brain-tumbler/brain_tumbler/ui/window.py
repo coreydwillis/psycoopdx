@@ -225,13 +225,15 @@ class PsychonautsWindow(Adw.ApplicationWindow):
         header.pack_start(back_btn)
 
         menu = Gio.Menu()
-        menu.append("Check for Updates", "win.check-updates")
-        menu.append("Get Test Versions", "win.test-versions")
-        menu.append("Reset to Recommended", "win.defaults")
-        menu.append("Reset to Game Defaults", "win.game-defaults")
-        menu.append("Open Settings Folder", "win.open-config")
-        menu.append("Open Multiplayer Mods Folder", "win.open-mods")
-        menu.append("Open Multiplayer Logs", "win.open-logs")
+        updates = Gio.Menu()
+        updates.append("Check for Updates", "win.check-updates")
+        updates.append("Get Test Versions", "win.test-versions")
+        menu.append_submenu("Updates", updates)
+        advanced = Gio.Menu()
+        advanced.append("Open Settings Folder", "win.open-config")
+        advanced.append("Open Multiplayer Mods Folder", "win.open-mods")
+        advanced.append("Open Multiplayer Logs", "win.open-logs")
+        menu.append_submenu("Advanced", advanced)
         menu.append(f"About {APP_NAME}", "win.about")
         header.pack_end(
             Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu, tooltip_text="Menu", primary=True)
@@ -1696,8 +1698,6 @@ class PsychonautsWindow(Adw.ApplicationWindow):
         self.add_controller(keys)
         for name, cb in (
             ("check-updates", lambda *_: self._check_updates_async(manual=True)),
-            ("defaults", lambda *_: self._confirm_reset("Reset to Recommended", self._restore_defaults)),
-            ("game-defaults", lambda *_: self._confirm_reset("Reset to Game Defaults", self._restore_game_defaults)),
             ("open-config", lambda *_: self._open_folder(display_settings_path().parent)),
             # Where the multiplayer mod keeps them (src/adapter/linux_preload_adapter.cpp)
             ("open-mods", lambda *_: self._open_folder(Path.home() / ".local/share/brain-tumbler-multiplayer/mods")),
