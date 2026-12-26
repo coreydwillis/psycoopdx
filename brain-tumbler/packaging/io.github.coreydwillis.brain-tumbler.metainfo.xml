@@ -52,9 +52,9 @@
   </requires>
   <content_rating type="oars-1.1"/>
   <releases>
-    <release version="2.1.1-alpha.0" type="development" date="2026-12-24">
+    <release version="2.1.1" date="2026-12-26">
       <description>
-        <p>Test builds of the next version. Each one has its own build number.</p>
+        <p>Keeps co-op players together through the story, adds a cutscene model choice, lets you play leftover levels from your own PS2 disc, removes persistent green rings under other players, sets recommended FOV to 90, and fixes the Windows GOG elevation error.</p>
       </description>
     </release>
     <release version="2.1.0" date="2026-12-24">
