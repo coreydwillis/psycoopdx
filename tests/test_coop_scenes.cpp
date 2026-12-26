@@ -4,6 +4,7 @@
 #include "adapter/lua_bridge_script.h"
 #include "core/coop_save_store.h"
 #include "net/network_manager.h"
+#include "mods/world_registry.h"
 
 extern "C" {
 #include "lauxlib.h"
@@ -41,13 +42,21 @@ struct Game final : EngineAdapter {
     void shutdown() override {}
     std::string get_current_level_code() const override { return level; }
     PlayerState read_local_player_state() const override { return state; }
-    SavedProgression read_local_saved_progression() const override { return {}; }
+    SavedProgression earned{}, applied{};
+    std::vector<std::string> remote_items, remote_collectibles;
+    bool show_character = false;
+    SavedProgression read_local_saved_progression() const override { return earned; }
+    void apply_remote_world_event(const WorldEvent& ev) override {
+        if (ev.kind == WorldEventKind::InventoryItem) remote_items.push_back(ev.key);
+    }
+    void mark_remote_entity_collected(const std::string& name) override { remote_collectibles.push_back(name); }
     bool ensure_remote_puppet(std::uint8_t, CharacterId) override { return true; }
     void update_remote_puppet(std::uint8_t, const PlayerState&) override {}
     void despawn_remote_puppet(std::uint8_t) override {}
-    void apply_saved_progression(const SavedProgression&) override {}
+    void apply_saved_progression(const SavedProgression& p) override { applied = p; }
     void teleport_local_player(const Vec3&) override { ++teleports; }
     bool execute_game_lua(const std::string& code) override {
+        if (code == "__psycoop_cutscene_character = 1") show_character = true;
         if (code == "__psycoop_fresh_story = 1" && level != "STMU") log.push_back("fresh");
         return true;
     }
@@ -329,6 +338,119 @@ void test_without_skip_intro() {
     REQUIRE((guest.game.log == Log{"movie", "fresh", "load CAKC"}));
 }
 
+void test_campaign_party() {
+    const auto dir = std::filesystem::temp_directory_path() / "brain_tumbler_campaign_party";
+    std::filesystem::remove_all(dir);
+    const auto powers = kPsiLevitation | kPsiTelekinesis;
+    {
+        Player host, guest;
+        host.net.configure_coop_options(true, false, "slot1", dir.string());
+        guest.net.configure_cutscene_character(true);
+        REQUIRE(host.net.start_host(0, "Raz"));
+        run({&host}, 4);
+        REQUIRE(guest.joins(host, "Lili"));
+        run({&host, &guest}, 50);
+        REQUIRE(guest.game.level == "CAKC" && guest.game.show_character && !host.game.show_character);
+        REQUIRE(guest.game.applied.unlocked_powers == kPsiNone);
+        REQUIRE(!guest.net.return_to_main_hub(guest.game));
+        REQUIRE(!guest.net.drop_world_portal("CAMA", guest.game));
+        REQUIRE(guest.game.level == "CAKC");
+        host.game.earned.unlocked_powers = kPsiLevitation;
+        guest.game.earned.unlocked_powers = kPsiTelekinesis;
+        guest.game.collected.push_back("Figment01");
+        WorldEvent item{};
+        item.kind = WorldEventKind::InventoryItem;
+        item.scope = "CAKC";
+        item.key = "CobwebDuster";
+        item.value = "global.collectibles.CobwebDuster";
+        guest.game.events.push_back(item);
+        run({&host, &guest}, 45);
+        REQUIRE(host.net.saved_progression().unlocked_powers == powers);
+        REQUIRE(guest.net.saved_progression().unlocked_powers == powers);
+        REQUIRE((host.game.applied.unlocked_powers & kPsiTelekinesis) != 0);
+        REQUIRE((guest.game.applied.unlocked_powers & kPsiLevitation) != 0);
+        REQUIRE(host.game.remote_items == Log{"CobwebDuster"});
+        REQUIRE(host.game.remote_collectibles == Log{"Figment01"});
+        guest.game.in_scene = true;
+        host.game.level = "CAJA";
+        run({&host, &guest}, 50);
+        REQUIRE(guest.game.level == "CAKC");
+        REQUIRE(!host.net.teleport_to_teammate(host.game));
+        REQUIRE(!host.net.teleport_to_player("Lili", host.game));
+        REQUIRE(host.game.level == "CAJA");
+        host.game.level = "CAMA";
+        guest.game.in_scene = false;
+        run({&host, &guest}, 60);
+        REQUIRE(guest.game.level == "CAMA" && guest.game.log.back() == "load CAMA");
+        REQUIRE(guest.game.applied.unlocked_powers == powers);
+        guest.game.level = "MMI1"; // a guest took a different exit
+        guest.game.events.push_back(WorldEvent{WorldEventKind::SavedVar, "MM", "bWrongWay", "1"});
+        run({&host, &guest}, 60);
+        REQUIRE(guest.game.level == "CAMA" && host.net.world_event_count() == 1);
+        host.game.level = "CAKC";
+        run({&host, &guest}, 60);
+        REQUIRE(guest.game.level == "CAKC");
+        REQUIRE(host.net.save_coop_progress(&host.game));
+        // A side trip to another mode must never put a full party kit into the story slot.
+        host.net.set_gamemode("freeroam");
+        host.net.set_unlock_all_powers(true, &host.game);
+        host.net.set_gamemode("coop");
+        REQUIRE(!host.net.story_has_slot() && !host.net.save_coop_progress(nullptr, true));
+    }
+    {
+        Player host, late;
+        host.net.configure_coop_options(true, false, "slot1", dir.string());
+        REQUIRE(host.net.start_host(0, "Raz"));
+        run({&host}, 4);
+        REQUIRE(host.game.log == Log{"load CAKC"});
+        REQUIRE(late.joins(host, "Sasha"));
+        run({&host, &late}, 60);
+        REQUIRE(late.game.level == "CAKC" && late.game.applied.unlocked_powers == powers);
+        REQUIRE(!late.game.remote_items.empty() && late.game.remote_items.back() == "CobwebDuster");
+        REQUIRE(!late.game.remote_collectibles.empty() && late.game.remote_collectibles.back() == "Figment01");
+    }
+    std::filesystem::remove_all(dir);
+}
+
+// Exercise the network handoff for every registered map, including night variants.
+// The stand-in checks level requests, not puzzles or the actual game assets.
+void check_destinations(std::size_t first) {
+    Player host, guest;
+    REQUIRE(host.net.start_host(0, "Raz"));
+    run({&host}, 4);
+    REQUIRE(guest.joins(host, "Lili"));
+    run({&host, &guest}, 50);
+    const auto& worlds = WorldRegistry::builtins();
+    for (auto i = first; i < worlds.size() && i < first + 8; ++i) {
+        const auto& world = worlds[i];
+        host.game.level = world.code;
+        run({&host, &guest}, 12, 0.2f);
+        REQUIRE(guest.game.level == world.code);
+        REQUIRE(host.net.session().network_players()[1].level_code == world.code);
+    }
+}
+
+void test_campaign_destinations() {
+    // Simulated time runs faster than the real-time per-peer level change budget.
+    for (std::size_t i = 0; i < WorldRegistry::builtins().size(); i += 8) check_destinations(i);
+}
+
+void test_independent_travel() {
+    for (bool override_on : {false, true}) {
+        Player host, guest;
+        host.net.set_gamemode(override_on ? "coop" : "freeroam");
+        host.net.configure_coop_options(false, override_on, "");
+        REQUIRE(host.net.start_host(0, "Raz"));
+        run({&host}, 4);
+        REQUIRE(guest.joins(host, "Lili"));
+        run({&host, &guest}, 50);
+        REQUIRE(guest.game.level == "CAMA");
+        host.game.level = "CAJA";
+        run({&host, &guest}, 100);
+        REQUIRE(guest.game.level == "CAMA");
+    }
+}
+
 void test_scene_and_teleports() {
     Player host, guest;
     REQUIRE(host.net.start_host(0, "Raz"));
@@ -471,6 +593,9 @@ int main() {
     test_start_without_everyone();
     test_host_leaves_waiting_room();
     test_without_skip_intro();
+    test_campaign_party();
+    test_campaign_destinations();
+    test_independent_travel();
     test_scene_and_teleports();
     test_scripts();
     std::puts("test_coop_scenes passed");

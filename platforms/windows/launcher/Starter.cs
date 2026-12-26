@@ -149,7 +149,7 @@ namespace BrainTumblerMultiplayer
                 Gamemode = get("gamemode").Length > 0 ? get("gamemode") : "freeroam",
                 StartLevel = get("start_level").Length > 0 ? get("start_level") : "CAMA",
                 SeekerStartMap = get("seeker_start_map").Length > 0 ? get("seeker_start_map") : "CAMA",
-                KeepCutscenes = get("keep_cutscenes") == "1",
+                KeepCutscenes = get("keep_cutscenes") != "0",
                 FreeRoamOverride = get("free_roam_override") == "1",
                 PublicListing = get("public_listing") != "0",
                 PlayOnline = true, // the game menu's own choice wins once it has saved one

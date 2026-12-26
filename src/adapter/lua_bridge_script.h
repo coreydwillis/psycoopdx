@@ -820,8 +820,7 @@ inline ModeHudPanel build_mode_hud_base(const CoopNetworkManager& net, const Gam
 
     if (mode == GameMode::Coop) {
         panel.accent = ModeHudAccent::Lime;
-        const bool keep_cs = read_sync_bool(gst, "keep_cutscenes");
-        panel.title = keep_cs ? "CO-OP STORY" : "CO-OP OPEN WORLD";
+        panel.title = net.is_coop_gated() ? "CO-OP STORY" : "CO-OP OPEN WORLD";
         const auto& sp = net.saved_progression();
         const std::int64_t collected = read_sync_int(gst, "coopCollected");
         const std::int64_t events = read_sync_int(gst, "coopEvents", static_cast<std::int64_t>(net.world_event_count()));
@@ -1992,6 +1991,7 @@ struct GameModeFxState {
     bool last_local_seeker = false;
     bool last_hub_portal_enabled = true;
     bool hub_portal_synced = false;
+    bool last_story_follow = false;
     bool last_unlock_all_items = false;
     bool unlock_all_items_synced = false;
     bool last_unlock_cu_doors = false;
@@ -2324,7 +2324,12 @@ inline void tick_gamemode_effects(CoopNetworkManager& net,
     }
 
     // Keep Hub Warp Portal, Unlock All Items, Collective Unconscious doors, Collision, PvP, Revive, Healing & Difficulty in sync
-    const bool want_hub_portal = net.hub_warp_portal();
+    const bool follows_host = net.follows_story_host();
+    const bool want_hub_portal = !follows_host && net.hub_warp_portal();
+    if (!fx.hub_portal_synced || fx.last_story_follow != follows_host) {
+        fx.last_story_follow = follows_host;
+        adapter.execute_game_lua(follows_host ? "__psycoop_follow_story = 1" : "__psycoop_follow_story = 0");
+    }
     if (!fx.hub_portal_synced || want_hub_portal != fx.last_hub_portal_enabled) {
         fx.hub_portal_synced = true;
         fx.last_hub_portal_enabled = want_hub_portal;
@@ -4735,7 +4740,9 @@ constexpr const char* kSharedLuaHelperChunk1b = R"lua(
                     end
                 end
                 if DrawText and (__psycoop_photo_mode or 0) ~= 1 then
-                    if near_this == 1 then
+                    if __psycoop_follow_story == 1 then
+                        DrawText(wp.x, wp.y + 135 + bob, wp.z, "[ FOLLOW HOST ] " .. wp.label, 1.0)
+                    elseif near_this == 1 then
                         DrawText(wp.x, wp.y + 135 + bob, wp.z, "[ PRESS E ] Enter " .. wp.owner .. "'s Portal -> " .. wp.label, 1.0)
                     else
                         DrawText(wp.x, wp.y + 135 + bob, wp.z, "[ PORTAL ] " .. wp.owner .. " -> " .. wp.label, 1.0)
@@ -5502,7 +5509,7 @@ R"lua(                SetOrientation(p, rx, ny, rz)
 constexpr const char* kSharedLuaHelperChunk2b = R"lua(
     function __psycoop_update_local_avatar()
         if not LoadAnim then return end
-        if __psycoop_in_cutscene == 1 then return end
+        if __psycoop_in_cutscene == 1 and __psycoop_cutscene_character ~= 1 then return end
         local dx = __psycoop_px - __psycoop_prev_px
         local dy = __psycoop_py - __psycoop_prev_py
         local dz = __psycoop_pz - __psycoop_prev_pz
@@ -5842,7 +5849,7 @@ R"lua(                    __psycoop_px, __psycoop_py, __psycoop_pz = x, y, z
             if __psycoop_local_avatar then
                 -- Keep the chosen character visible during the brain menu's JumpToDoor cutscene.
                 local in_cs = (__psycoop_level ~= "STMU") and (Global.cutsceneScript and Global.cutsceneScript.cutscenePlaying == 1)
-                if in_cs then
+                if in_cs and __psycoop_cutscene_character ~= 1 then
                     __psycoop_set_ent_visible(__psycoop_local_avatar, 0)
                     __psycoop_set_ent_visible(p, 1)
                 elseif (__psycoop_spectating or 0) ~= 1 then

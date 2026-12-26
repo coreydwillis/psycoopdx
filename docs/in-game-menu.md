@@ -48,7 +48,7 @@ From left to right:
 | 4 | Options | Options (the game's own) |
 
 - **Host** opens a short list first:
-  - **Play Co-op** shows the three save slots and what's in each. Pick one to go on with its story or start a new one, with the normal rules. `X` empties a slot, after asking. See [Saving a Co-op Story](multiplayer-modes.md#saving-a-co-op-story).
+  - **Play Co-op** shows the three save slots and what's in each. Choose an empty slot for the opening movie and Kids' Cabins, or a saved slot to resume. The host leads the group between areas and the team earns items and powers together. `X` empties a slot, after asking. See [Saving a Co-op Story](multiplayer-modes.md#saving-a-co-op-story).
   - **Other Game Modes** lists the modes. Pick one, and **Start Hosting** is next, with the few settings people change most and a way to **All Settings**. The mode starts with its normal rules.
   - **Advanced** has everything. It starts from the settings you used last, or in **Free-Roam Hangout** the first time.
   - **Who Can Join** and **Password** are here too, for all three.
@@ -75,7 +75,8 @@ From left to right:
   - On a room, Left and Right move ten rooms at a time. `F` (`Y` on a controller) marks it as a favorite, or takes the mark off. Favorites have a `*` and come first.
   - The top line shows the server's ping: how long it takes to answer. It isn't the ping to a room's host, which the server doesn't know.
   - **Favorite and Recent Rooms** shows once you have any: your favorites, then the last rooms you joined by code or from the list, up to eight. A room that says **NOT LISTED** may be closed or private, and you can still try it. This is most useful with friends who set their own room code, because other rooms get a new one each time.
-- **Profile & Options** opens the Profile panel: **Choose a Character** (which shows your current one), Your Name, **Options** and **Help**.
+- **Profile & Options** opens the Profile panel: **Choose a Character** (which shows your current one), Your Name, **Options**, **My Character in Cutscenes** and **Help**.
+- Turn on **My Character in Cutscenes** to keep your chosen model in live scenes that use the player. This preference is saved separately on each computer. It leaves movies and separately scripted actors unchanged.
   - **Options**: Psychic Compass radar, compact HUD, **UI Scale**, showing your game in Discord, Discord invites (the group title says whether Discord is connected), keep my IP private (connect through PsyNet only), [**Other Players in This Menu**](#other-players-in-the-menu), game port and **PsyNet Server**.
     - **PsyNet Server** lists the usual server and the last five you typed, each with its ping, or **NO ANSWER**. Pick one, or **Type a Server**.
   - **Help**: how to play together, the hotkeys for this system, the main chat commands, and what each mode is. The Host and Join panels and the `F2` menu have it too. Type `/help` in chat for all of them.
@@ -222,7 +223,7 @@ Without a saved game, the level never creates doors 2 and 3, so the menu adds th
 
 The menu level only has Raz's own model. Other characters come from the files Brain Tumbler caches from your installed game at startup (`src/mods/character_asset_cache.h`), the same way as in a session.
 
-- `BrainMenu` calls `set_local_character`, which hides Raz and puts the character's model where he stands. `__psycoop_poll_local` keeps it on him every frame. It shows Raz again during cutscenes, except on the brain, where the jump through a door is a cutscene too.
+- `BrainMenu` calls `set_local_character`, which hides Raz and puts the character's model where he stands. `__psycoop_poll_local` keeps it on him every frame. Live scenes show Raz unless **My Character in Cutscenes** is enabled. The jump through a door on the brain always shows your chosen model.
 - While Choose a Character is open, `__psycoop_brain_menu_turn(deg)` turns the model a little each frame. It turns upright around the vertical, without the tilt Raz has from the curve of the brain, so the model doesn't swing into the surface. Raz himself is turned directly, and put back the way he faced when the panel closes.
 - `__psycoop_brain_menu_camera(1)` switches to another camera slot aimed at the character, a little to the right of the list, and `__psycoop_brain_menu_camera(0)` switches back. The brain's own camera is never changed. The second camera must be the scripted type, `SetCamera(1, 1)` (`kCAMERA_SCRIPT`). Type 0 is the developers' fly camera: while it's on, the game ignores `SetCameraPosition`, `SetCameraOrientation` and `SetCurrentCamera`, so a script can't aim it or leave it. Version 1.9.5 had this fault.
 - The network manager leaves the menu level's character alone (`is_intro_or_menu_level`), and puts Raz back when a session ends. The menu then shows the player's character again.

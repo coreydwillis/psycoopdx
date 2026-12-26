@@ -25,7 +25,7 @@ struct MenuChoices {
     std::string gamemode;
     std::string start_level;
     std::string server_name;
-    bool keep_cutscenes = false;
+    bool keep_cutscenes = true;
     bool play_online = false;
     bool public_listing = true;
     // Options

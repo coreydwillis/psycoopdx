@@ -873,7 +873,9 @@ void GameModeManager::set_mode(CoopNetworkManager& net, GameMode mode, EngineAda
     }
 
     const char* mode_name = "coop";
-    std::string mode_brief = "Co-op Campaign: Shared world, collectibles, PSI powers & F4 Psychic Rally!";
+    std::string mode_brief = net.free_roam_override() || net.server_is_dedicated()
+        ? "Co-op Campaign: Explore freely and share items and PSI powers."
+        : "Co-op Campaign: Follow the host between areas. Share items and PSI powers as you earn them.";
     if (mode == GameMode::HideAndSeek) {
         mode_name = "hide_and_seek";
         mode_brief = "Hide & Seek: " + std::to_string(static_cast<int>(rules_.hide_time_sec)) +

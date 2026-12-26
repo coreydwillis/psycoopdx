@@ -97,7 +97,7 @@ struct HostingRule: Identifiable {
 struct HostingSetup: Equatable {
     var mode = "freeroam"
     var startLevel = "CAMA"
-    var storyCutscenes = false
+    var storyCutscenes = true
     var roomName = ""
     var who = "anyone"
     var roomCode = ""

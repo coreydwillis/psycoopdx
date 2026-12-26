@@ -1523,6 +1523,8 @@ void CoopNetworkManager::stop() {
     last_played_level_.clear();
     waiting_for_host_level_ = false;
     story_wait_sec_ = 0.0f;
+    follow_story_level_.clear();
+    follow_story_sec_ = 1.0f;
     story_was_waiting_ = false;
     story_begun_ = false;
     story_countdown_ = false;
@@ -1574,6 +1576,19 @@ void CoopNetworkManager::stop() {
     takeover_wait_sec_ = 0.0f;
     next_host_accum_ = 1.0f;
     former_players_.clear();
+}
+
+static bool adds_progress(const SavedProgression& candidate, const SavedProgression& current) {
+    return
+        ((candidate.unlocked_powers & ~current.unlocked_powers) != 0) ||
+        ((candidate.unlocked_minds_mask & ~current.unlocked_minds_mask) != 0) ||
+        ((candidate.collected_brains_mask & ~current.collected_brains_mask) != 0) ||
+        ((candidate.scavenger_items_mask & ~current.scavenger_items_mask) != 0) ||
+        (candidate.psi_rank > current.psi_rank) ||
+        (candidate.arrowheads > current.arrowheads) ||
+        (candidate.psi_cards > current.psi_cards) ||
+        (candidate.psi_cores > current.psi_cores) ||
+        (candidate.cobwebs > current.cobwebs);
 }
 
 void CoopNetworkManager::tick(EngineAdapter& adapter, float dt_seconds) {
@@ -1835,6 +1850,32 @@ void CoopNetworkManager::tick(EngineAdapter& adapter, float dt_seconds) {
         }
     }
 
+    // Let natural exits run first. A guest can finish a local scene or loading screen
+    // before following. Never use the waiting room or a dedicated server as a story leader.
+    const bool away_from_story = client_joined_host_level_ && follows_story_host() && !world_entry_held_ && story_pending_level_.empty() &&
+        !story_waiting() && story_start() != StoryStart::Starting && session_.network_players()[0].connected &&
+        host_has_gameplay_level && is_safe_level_name(host_lvl) && !current_level.empty() &&
+        !is_intro_or_menu_level(current_level) && current_level != host_lvl;
+    if (!away_from_story || !lua_ready || adapter.is_in_cutscene()) {
+        follow_story_level_.clear();
+        follow_story_sec_ = 1.0f;
+    } else if (follow_story_level_ != host_lvl || current_level != last_local_level_) {
+        follow_story_level_ = host_lvl;
+        follow_story_sec_ = 1.0f;
+    } else {
+        follow_story_sec_ -= dt;
+        if (follow_story_sec_ <= 0.0f) {
+            // An ignored load can be retried after ten seconds. No new-game reset here.
+            follow_story_sec_ = 10.0f;
+            pending_arrival_target_ = 0xFF;
+            pending_arrival_level_.clear();
+            adapter.show_hud_message("[multiplayer] Following " + host_name + " to " +
+                                     WorldRegistry::friendly_name(host_lvl) + "...");
+            stage_story(adapter);
+            warp_and_track_level(adapter, host_lvl);
+        }
+    }
+
     // 2. Retry handshake (and PsyNet relay resolution / symmetric-NAT fallback) if client isn't connected yet
     if (role_ == NetworkRole::Client && !connected_) {
         if (host_reconnecting_) {
@@ -2032,7 +2073,8 @@ void CoopNetworkManager::tick(EngineAdapter& adapter, float dt_seconds) {
     if (lua_ready && !last_local_level_.empty() && !is_intro_or_menu_level(last_local_level_)) {
         // A dedicated server's own idle character must never collect, open or trigger anything
         // for the players, so its local events are drained and dropped.
-        const bool own_events_count = !dedicated_server();
+        // A guest who took a different exit must not advance that area's story for the group.
+        const bool own_events_count = !dedicated_server() && !away_from_story;
         // The waiting room isn't part of the story, so nothing done there is kept
         const bool before_story = story_waiting() || !story_pending_level_.empty();
         for (const auto& name : adapter.drain_local_collected_entities()) {
@@ -2047,6 +2089,7 @@ void CoopNetworkManager::tick(EngineAdapter& adapter, float dt_seconds) {
 
     if (lua_ready && !dedicated_server() && !last_local_level_.empty() &&
         !is_intro_or_menu_level(last_local_level_) && !local_character_applied_) {
+        adapter.execute_game_lua(cutscene_character_ ? "__psycoop_cutscene_character = 1" : "__psycoop_cutscene_character = 0");
         bool applied = true;
         if (local_character_ != CharacterId::Raz) {
             applied = adapter.set_local_character(local_character_);
@@ -2103,23 +2146,13 @@ void CoopNetworkManager::tick(EngineAdapter& adapter, float dt_seconds) {
 
     // 5b. Poll local SavedProgression at 2 Hz and publish any newly unlocked powers/rank/arrowheads
     // (not a dedicated server's own: it isn't a player, so it unlocks nothing for anyone)
-    if (lua_ready && !dedicated_server() && !story_waiting() && story_pending_level_.empty() &&
+    if (lua_ready && !dedicated_server() && !away_from_story && !story_waiting() && story_pending_level_.empty() &&
         !last_local_level_.empty() && !is_intro_or_menu_level(last_local_level_)) {
         progression_poll_accum_ += dt_seconds;
         if (progression_poll_accum_ >= 0.5f) {
             progression_poll_accum_ = 0.0f;
             const SavedProgression local_prog = adapter.read_local_saved_progression();
-            const bool has_new =
-                ((local_prog.unlocked_powers & ~saved_.unlocked_powers) != 0) ||
-                ((local_prog.unlocked_minds_mask & ~saved_.unlocked_minds_mask) != 0) ||
-                ((local_prog.collected_brains_mask & ~saved_.collected_brains_mask) != 0) ||
-                ((local_prog.scavenger_items_mask & ~saved_.scavenger_items_mask) != 0) ||
-                (local_prog.psi_rank > saved_.psi_rank) ||
-                (local_prog.arrowheads > saved_.arrowheads) ||
-                (local_prog.psi_cards > saved_.psi_cards) ||
-                (local_prog.psi_cores > saved_.psi_cores) ||
-                (local_prog.cobwebs > saved_.cobwebs);
-            if (has_new) {
+            if (adds_progress(local_prog, saved_)) {
                 const SavedProgression before = saved_;
                 publish_saved_progression(local_prog);
                 announce_progression_milestones(before, saved_,
@@ -2593,6 +2626,12 @@ std::vector<std::string> CoopNetworkManager::round_maps() const {
 }
 
 // Portals and /goto don't use the game's own exits, so locked_map() alone doesn't stop them
+bool CoopNetworkManager::story_host_leads_travel(EngineAdapter& adapter) const {
+    if (!follows_story_host()) return false;
+    adapter.show_hud_message("[multiplayer] The host leads the story. You'll follow when they change areas.");
+    return true;
+}
+
 bool CoopNetworkManager::kept_in_waiting_room(EngineAdapter& adapter) const {
     if (!story_waiting()) return false;
     adapter.play_sound_cue("MenuCancel");
@@ -2696,31 +2735,7 @@ bool CoopNetworkManager::teleport_to_teammate(EngineAdapter& adapter) {
             break;
         }
     }
-    last_teleport_target_ = target;
-
-    const auto& tp = players[target];
-    if (!tp.level_code.empty() && tp.level_code != last_local_level_ && !is_intro_or_menu_level(tp.level_code)) {
-        pending_arrival_target_ = target;
-        pending_arrival_level_ = tp.level_code;
-        pending_arrival_timeout_sec_ = 12.0f;
-        adapter.play_sound_cue("CensorPortalSwoosh");
-        adapter.show_hud_message("[multiplayer] Warping to " + tp.display_name + " in " + tp.level_code + "...");
-        warp_and_track_level(adapter, tp.level_code);
-        return true;
-    }
-
-    if (interpolators_[target].has_state()) {
-        Vec3 dest = latest_states_[target].position;
-        dest.x += 160.0f;
-        dest.y += 25.0f;
-        adapter.teleport_local_player(dest);
-        adapter.play_sound_cue("CensorPortalSwoosh");
-        adapter.show_hud_message("[multiplayer] Teleported to " + tp.display_name + "!");
-        return true;
-    }
-
-    adapter.show_hud_message("[multiplayer] Waiting for " + tp.display_name + "'s position...");
-    return false;
+    return teleport_to_slot(target, adapter);
 }
 
 bool CoopNetworkManager::teleport_to_player(const std::string& query, EngineAdapter& adapter) {
@@ -2744,8 +2759,18 @@ bool CoopNetworkManager::teleport_to_player(const std::string& query, EngineAdap
         adapter.show_hud_message("[multiplayer] Player not found: " + query + " (use /players)");
         return false;
     }
+    return teleport_to_slot(target, adapter);
+}
+
+bool CoopNetworkManager::teleport_to_slot(std::uint8_t target, EngineAdapter& adapter) {
     last_teleport_target_ = target;
-    const auto& tp = session_.network_players()[target];
+    const auto& players = session_.network_players();
+    const auto& tp = players[target];
+    // A teammate still watching a scene must not pull the story back to the previous map.
+    if (target != 0 && is_coop_gated() && !server_is_dedicated() && tp.level_code != players[0].level_code) {
+        adapter.show_hud_message("[multiplayer] Wait for your teammate to reach the host's area.");
+        return false;
+    }
     if (!tp.level_code.empty() && tp.level_code != last_local_level_ && !is_intro_or_menu_level(tp.level_code)) {
         pending_arrival_target_ = target;
         pending_arrival_level_ = tp.level_code;
@@ -2803,6 +2828,7 @@ bool CoopNetworkManager::bring_player_to_host(const std::string& query, EngineAd
 }
 
 bool CoopNetworkManager::goto_world(const std::string& world_query, EngineAdapter& adapter) {
+    if (story_host_leads_travel(adapter)) return false;
     if (!connected_) {
         adapter.show_hud_message("[multiplayer] Connect to a lobby before using /goto.");
         return false;
@@ -2847,6 +2873,7 @@ bool CoopNetworkManager::goto_world(const std::string& world_query, EngineAdapte
 }
 
 bool CoopNetworkManager::return_to_main_hub(EngineAdapter& adapter) {
+    if (story_host_leads_travel(adapter)) return false;
     if (!connected_) {
         adapter.show_hud_message("[multiplayer] Connect to a lobby before returning to the Main Hub.");
         return false;
@@ -2870,6 +2897,7 @@ bool CoopNetworkManager::return_to_main_hub(EngineAdapter& adapter) {
 }
 
 bool CoopNetworkManager::enter_collective_unconscious(EngineAdapter& adapter) {
+    if (story_host_leads_travel(adapter)) return false;
     if (!connected_) {
         adapter.show_hud_message("[multiplayer] Connect to a lobby before entering the Collective Unconscious.");
         return false;
@@ -2984,6 +3012,7 @@ std::vector<WorldPortal> CoopNetworkManager::list_world_portals_in_level(const s
 }
 
 bool CoopNetworkManager::drop_world_portal(const std::string& dest_query, EngineAdapter& adapter) {
+    if (story_host_leads_travel(adapter)) return false;
     if (!connected_) {
         adapter.show_hud_message("[multiplayer] Connect to a lobby before opening a Psychic Portal.");
         return false;
@@ -3221,6 +3250,7 @@ std::optional<TeamCheckpoint> CoopNetworkManager::active_team_checkpoint() const
 }
 
 bool CoopNetworkManager::enter_world_portal(std::uint8_t owner_slot, EngineAdapter& adapter) {
+    if (story_host_leads_travel(adapter)) return false;
     const auto portal = active_world_portal(owner_slot);
     if (!portal) {
         adapter.show_hud_message("[multiplayer] That Psychic Portal has closed.");
@@ -4296,7 +4326,6 @@ bool CoopNetworkManager::sanitize_world_event(WorldEvent& ev) {
 }
 
 bool CoopNetworkManager::publish_world_event(const WorldEvent& raw_ev) {
-    constexpr std::size_t kMaxWorldEvents = 1024;
     WorldEvent ev = raw_ev;
     if (!sanitize_world_event(ev)) {
         return false;
@@ -4334,7 +4363,7 @@ bool CoopNetworkManager::publish_world_event(const WorldEvent& raw_ev) {
             return false;
         }
         if (it == world_events_.end()) {
-            if (world_events_.size() >= kMaxWorldEvents) {
+            if (world_events_.size() >= CoopSaveStore::kMaxWorldEvents) {
                 return false;
             }
             world_event_order_.push_back(dkey);
@@ -5560,12 +5589,18 @@ void CoopNetworkManager::handle_datagram(const ReceivedDatagram& dgram, EngineAd
                 announce_progression_milestones(before, saved_, who, adapter);
             }
             if (role_ == NetworkRole::Host) {
-                // Relay the clamped values, so peers never see out-of-range progression.
+                // Return the merged unlocks to the sender too. Two players may have
+                // acquired different powers since the last update.
                 PacketWriter relay;
                 relay.write_header(PacketHeader{0x5043, kPacketFormat, PacketType::SavedDelta, hdr.sender_global_index, 0});
-                relay.write_saved(incoming);
+                SavedProgression merged = saved_;
+                clamp_saved_progression(merged);
+                relay.write_saved(merged);
                 relay.finalize_header();
-                broadcast_from_host(relay.bytes(), hdr.sender_global_index);
+                broadcast_from_host(relay.bytes(), adds_progress(merged, incoming) ? 0xFF : hdr.sender_global_index);
+                if (before.unlocked_powers != saved_.unlocked_powers && !coop_save_slot_.empty()) {
+                    save_coop_progress(nullptr, true);
+                }
             }
             break;
         }
@@ -5615,7 +5650,6 @@ void CoopNetworkManager::handle_datagram(const ReceivedDatagram& dgram, EngineAd
         }
 
         case PacketType::WorldEvent: {
-            constexpr std::size_t kMaxWorldEvents = 1024;
             WorldEvent ev{};
             ev.kind = static_cast<WorldEventKind>(r.read_u8());
             ev.scope = r.read_string();
@@ -5644,7 +5678,7 @@ void CoopNetworkManager::handle_datagram(const ReceivedDatagram& dgram, EngineAd
                                      it->second.is_number == ev.is_number);
                 if (is_dup) return;
                 if (it == world_events_.end()) {
-                    if (world_events_.size() >= kMaxWorldEvents) return;
+                    if (world_events_.size() >= CoopSaveStore::kMaxWorldEvents) return;
                     world_event_order_.push_back(dkey);
                 }
                 world_events_[dkey] = ev;

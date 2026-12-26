@@ -492,7 +492,7 @@ private:
     enum class Field { Code, Name, RoomName, Password, Port, Server, Search, RoomCode };
     enum class Action {
         QuickCoop, PickStory, OpenStories, OpenModes, OpenAdvanced, StartQuick, StartHost, CycleMode, CycleWorld, PickMode, PickWorld, ToggleStory, CycleWho, EditRoomName,
-        EditPassword, ToggleInvitePassword, OpenRules, StepRule, OpenCharacters, OpenOptions, ToggleOption, StepMenuPlayers, StepUiScale, EditPort, EditServer,
+        EditPassword, ToggleInvitePassword, OpenRules, StepRule, OpenCharacters, OpenOptions, ToggleCutsceneCharacter, ToggleOption, StepMenuPlayers, StepUiScale, EditPort, EditServer,
         OpenServers, PickServer, EditRoomCode, OpenRooms, JoinSaved,
         OpenHelp, OpenHelpPage, SwitchServerList, TypeCode, Search, CycleShow, CycleSort, JoinOnline,
         JoinLan, EditName, PickCharacter, Back
@@ -757,6 +757,7 @@ private:
             out.push_back({"Choose a Character", def ? def->display_name : std::string("Raz"), Action::OpenCharacters});
             out.push_back({"Your Name: " + cfg_.player_name, "", Action::EditName});
             out.push_back({"Options", "", Action::OpenOptions});
+            out.push_back({"My Character in Cutscenes", cfg_.cutscene_character ? "ON" : "OFF", Action::ToggleCutsceneCharacter});
             out.push_back({"Help", "", Action::OpenHelp});
             out.push_back({"Back", "", Action::Back});
         } else if (panel_ == Panel::Characters) {
@@ -1274,6 +1275,10 @@ private:
             error_.clear();
             break;
         }
+        case Action::ToggleCutsceneCharacter:
+            cfg_.cutscene_character = !cfg_.cutscene_character;
+            save_choices();
+            break;
         case Action::OpenOptions:
             panel_ = Panel::Options;
             selected_ = 0;
@@ -1496,6 +1501,7 @@ private:
         CoopConfig cfg = cfg_;
         cfg.gamemode = mode_id;
         reset_rules(cfg, mode_id);
+        if (mode_id == "coop") cfg.keep_cutscenes = true;
         cfg.coop_save_slot = cfg_.coop_save_slot;
         cfg.round_time_sec = cfg_.round_time_sec;
         cfg.auto_start_players = cfg_.auto_start_players;
@@ -1590,6 +1596,7 @@ private:
         cfg.character = cfg_.character;
         cfg.show_radar = cfg_.show_radar;
         cfg.compact_hud = cfg_.compact_hud;
+        cfg.cutscene_character = cfg_.cutscene_character;
         cfg.discord_presence = cfg_.discord_presence;
         cfg.discord_invites = cfg_.discord_invites;
         cfg.discord_app_id = cfg_.discord_app_id;
@@ -2036,7 +2043,7 @@ private:
         const std::vector<Row> list = rows();
         const auto& mode = picked_mode();
         switch (list[static_cast<std::size_t>(std::clamp(selected_, 0, static_cast<int>(list.size()) - 1))].action) {
-        case Action::QuickCoop: return "Go on with a saved story or start a new one, with the normal rules.";
+        case Action::QuickCoop: return "Start or continue the story together. Everyone follows the host between areas.";
         case Action::OpenStories: return "Where the story is saved. Enter shows what's in each slot.";
         case Action::OpenModes: return "Hide & Seek, races, Hangout and more. Pick one and start.";
         case Action::OpenAdvanced: return "Every setting: the mode, the room, the password and all the rules.";
@@ -2211,8 +2218,12 @@ private:
             }
             out_menu.footer_hint = "UP/DOWN SELECT | LEFT/RIGHT GROUP | ENTER PICK | ESC BACK";
         }
-        if (!error_.empty()) out_menu.subtitle = error_;
         const std::vector<Row> list = rows();
+        if (selected_ >= 0 && static_cast<std::size_t>(selected_) < list.size() &&
+            list[selected_].action == Action::ToggleCutsceneCharacter) {
+            out_menu.subtitle = "Use your character in live scenes. Movies stay unchanged.";
+        }
+        if (!error_.empty()) out_menu.subtitle = error_;
         for (const Row& r : list) {
             out_menu.items.push_back(r.label);
             out_menu.shortcuts.push_back(r.badge);

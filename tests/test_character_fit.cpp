@@ -89,7 +89,7 @@ void test_both_kinds_are_raised() {
 }
 
 // The door jump on the brain is a cutscene, but the chosen character stays on screen for it. Other
-// cutscenes are filmed with Raz.
+// cutscenes use Raz unless the player opts in.
 void test_visible_during_door_jump() {
     const std::string lua = all_helpers();
     const auto begin = lua.find("local in_cs = (");
@@ -111,6 +111,10 @@ void test_visible_during_door_jump() {
         assert(seen.milkman == 1 and seen.raz == 0)
         frame("CAMA", 1)
         assert(seen.milkman == 0 and seen.raz == 1)
+        __psycoop_cutscene_character = 1
+        frame("CAMA", 1)
+        assert(seen.milkman == 1 and seen.raz == 0)
+        __psycoop_cutscene_character = 0
         frame("CAMA", 0)
         assert(seen.milkman == 1 and seen.raz == 0)
     )");

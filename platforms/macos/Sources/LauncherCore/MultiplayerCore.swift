@@ -194,7 +194,7 @@ public struct CoopLaunchConfig: Sendable {
 
     public init(mode: String = "host", hostIP: String = "127.0.0.1", port: UInt16 = 27777,
                 playerName: String = "Raz", character: String = "raz", gamemode: String = "freeroam",
-                skipIntro: Bool = true, keepCutscenes: Bool = false, startLevel: String = "CAMA",
+                skipIntro: Bool = true, keepCutscenes: Bool = true, startLevel: String = "CAMA",
                 relayHost: String = "", relayPort: UInt16 = 27779, roomCode: String = "",
                 serverName: String = "", lobbyPassword: String = "", publicListing: Bool = true,
                 unlockAllPowers: Bool = false, unlockAllItems: Bool = false, hubWarpPortal: Bool = true,
