@@ -6978,11 +6978,15 @@ R"lua(            while idx <= __psycoop_koth_cand_n and chosen_n < 10 do
         -- leave a ring under remote players. The ball mesh and power auras already
         -- show held powers. Only a new double jump gets a brief bounce and pop.
         local djump = hb(f, 512) == 1 or (strfind and (strfind(a, "doublejump", 1, 1) or strfind(a, "bubblejump", 1, 1)))
-        if djump and not __psycoop_fx_djump[key] then
+        local djump_key = nil
+        if djump then
+            djump_key = (seq and seq ~= "") and seq or 1
+        end
+        if djump_key and __psycoop_fx_djump[key] ~= djump_key then
             __psycoop_burst_fx('Global.Effects.PsiBallRingsBounceFX', x, y + 20, z, ry)
             __psycoop_burst_fx('Global.Effects.BallPopFX', x, y + 25, z, ry)
         end
-        __psycoop_fx_djump[key] = djump
+        __psycoop_fx_djump[key] = djump_key
         -- Palm Bomb landing and crane chop: the game's own effect, once per move.
         -- Repeating it, or playing it on the way down, buries other players in particles.
         local slam_move = 0

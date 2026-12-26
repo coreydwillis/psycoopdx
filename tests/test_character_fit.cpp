@@ -54,9 +54,9 @@ void test_remote_power_particles() {
             bursts[name] = (bursts[name] or 0) + 1
         end
     )" + lua.substr(bits, items - bits) + lua.substr(particles) + R"(
-        local function tick(key, flags)
+        local function tick(key, flags, seq)
             __psycoop_level_age = (__psycoop_level_age or 0) + 1
-            __psycoop_sync_actor_particles(key, {}, 0, 0, 0, 0, 0, 0, "", "", flags)
+            __psycoop_sync_actor_particles(key, {}, 0, 0, 0, 0, 0, 0, "", seq or "", flags)
         end
         -- A held or stale network flag must never keep spawning rings under a player.
         for _, flag in ipairs({0, 4, 16, 32, 52, 0}) do
@@ -69,6 +69,12 @@ void test_remote_power_particles() {
         tick("p1", 0)
         tick("p1", 512)
         assert(bursts["Global.Effects.BallPopFX"] == 3)
+        -- Consecutive double jumps with distinct action sequence suffixes fire even without an intervening zero flag.
+        tick("p3", 512, "10")
+        tick("p3", 512, "10")
+        tick("p3", 512, "11")
+        assert(bursts["Global.Effects.PsiBallRingsBounceFX"] == 5)
+        assert(bursts["Global.Effects.BallPopFX"] == 5)
         assert(bursts["Global.Effects.PsiBallRingsFX"] == nil)
     )");
 }
