@@ -65,7 +65,7 @@ const std::vector<Source> &sources() {
              "levels/cmbt", "CABU", {{"ASUP", "global.props.ScriptSpawner"}}, {}},
             {"ASLC", "Early Asylum Room", "A small room. Its marker text doesn't show.",
              "levels/aslc", "CABU", {}, {}},
-            {"LOAR", "Early Lungfishopolis Arena", "Scenery only. The scripts for its enemies are gone.",
+            {"LOAR", "Early Lungfishopolis Arena", "Scenery only. May crash shortly after loading.",
              "levels/loar", "LOMA", {{"ASCO", "gen_proploader"}}, {123, 255, 996}},
             {"NILA", "Early Nightmares", "The largest one. Scenery only, because most of its scripts are gone.",
              "levels/ni_nightmares/nila", "NIMP", {}, {10776, -248, -15851}},

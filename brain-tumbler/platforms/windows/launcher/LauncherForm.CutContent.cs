@@ -18,7 +18,8 @@ namespace BrainTumbler
         InkLabel lblDisc, lblCutLevel;
         FluentCombo cbCutLevel;
         FluentButton btnDisc, btnPlayCut, btnRemoveCut;
-        bool cutContentBusy, cutLevelSet;
+        bool cutContentBusy;
+        string cutLevelGameDir;
 
         Surface BuildCutContentPage()
         {
@@ -139,7 +140,7 @@ namespace BrainTumbler
             }
             StartGame(false, () =>
             {
-                cutLevelSet = true;
+                cutLevelGameDir = tbGameDir.Text.Trim();
                 if (LaunchGame(cutLevels[i].Name)) return true;
                 ForgetCutLevel();
                 return false;
@@ -150,9 +151,10 @@ namespace BrainTumbler
         // starting the game from Steam later opens the story.
         void ForgetCutLevel()
         {
-            if (!cutLevelSet) return;
-            cutLevelSet = false;
-            LauncherCore.ForgetCutLevel(tbGameDir.Text.Trim());
+            if (string.IsNullOrEmpty(cutLevelGameDir)) return;
+            // Settings may now point to a different installation.
+            LauncherCore.ForgetCutLevel(cutLevelGameDir);
+            cutLevelGameDir = null;
         }
     }
 }

@@ -162,6 +162,8 @@ class TestCutLevels(unittest.TestCase):
         self.assertEqual(len(steps), 22)
         levels = cut_content.levels(self.game)
         self.assertEqual({level.name for level in levels}, {name.lower() for name in LEVELS})
+        arena = next(level for level in levels if level.name == "loar")
+        self.assertIn("may crash", arena.about.lower())
         after = self.contents()
         for name, (_, base) in LEVELS.items():
             self.assertEqual(after[f"{name}.apf"], self.before[f"{base}.apf"])
