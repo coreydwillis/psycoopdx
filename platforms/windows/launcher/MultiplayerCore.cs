@@ -1193,6 +1193,9 @@ namespace BrainTumblerMultiplayer
 
             var plCfg = GetBrainTumblerConfig();
             bool limitCpu = false;
+            // Override any RUNASADMIN AppCompatFlags\Layers entry written by GOG's offline installer
+            // so Psychonauts.exe launches as the standard user without ERROR_ELEVATION_REQUIRED (740).
+            var layers = new List<string> { "RunAsInvoker" };
             if (plCfg != null)
             {
                 ApplyInheritedProfileFixes(gameDir, plCfg);
@@ -1212,11 +1215,10 @@ namespace BrainTumblerMultiplayer
 
                 psi.EnvironmentVariables["BRAIN_TUMBLER_UNINVERT_CAMERA"] = uninv ? "1" : "0";
                 psi.EnvironmentVariables["BRAIN_TUMBLER_DISABLE_SMART_CAMERA"] = noSmart ? "1" : "0";
-                var layers = new List<string>();
                 if (hiDpi) layers.Add("HIGHDPIAWARE");
                 if (xpCompat) layers.Add("WINXPSP3");
-                if (layers.Count > 0) psi.EnvironmentVariables["__COMPAT_LAYER"] = string.Join(" ", layers);
             }
+            psi.EnvironmentVariables["__COMPAT_LAYER"] = string.Join(" ", layers);
 
             // Password is passed ONLY via environment variable so plaintext is never written to brain-tumbler.ini.
             psi.EnvironmentVariables["BRAIN_TUMBLER_MULTIPLAYER"] = "1";
