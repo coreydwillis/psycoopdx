@@ -39,6 +39,40 @@ void run(const std::string& script) {
     lua_close(L);
 }
 
+void test_remote_power_particles() {
+    const std::string lua = kSharedLuaHelperChunk3b;
+    const auto bits = lua.find("function __psycoop_has_bit");
+    const auto items = lua.find("function __psycoop_install_item_hooks");
+    const auto particles = lua.find("function __psycoop_fx_ready");
+    PSY_CHECK(bits < items && items < particles && particles != std::string::npos);
+    run(R"(
+        function floor(x) return x // 1 end
+        __psycoop_fx_p_cd, __psycoop_fx_slam, __psycoop_fx_djump = {}, {}, {}
+        __psycoop_fx_duster, __psycoop_fx_duster_ticks = {}, {}
+        local bursts = {}
+        function __psycoop_burst_fx(name)
+            bursts[name] = (bursts[name] or 0) + 1
+        end
+    )" + lua.substr(bits, items - bits) + lua.substr(particles) + R"(
+        local function tick(key, flags)
+            __psycoop_level_age = (__psycoop_level_age or 0) + 1
+            __psycoop_sync_actor_particles(key, {}, 0, 0, 0, 0, 0, 0, "", "", flags)
+        end
+        -- A held or stale network flag must never keep spawning rings under a player.
+        for _, flag in ipairs({0, 4, 16, 32, 52, 0}) do
+            for i = 1, 120 do tick("p1", flag) end
+        end
+        assert(next(bursts) == nil, "unexpected sustained power particles")
+        for i = 1, 60 do tick("p1", 512) end
+        assert(bursts["Global.Effects.PsiBallRingsBounceFX"] == 1)
+        tick("p2", 512)
+        tick("p1", 0)
+        tick("p1", 512)
+        assert(bursts["Global.Effects.BallPopFX"] == 3)
+        assert(bursts["Global.Effects.PsiBallRingsFX"] == nil)
+    )");
+}
+
 void test_scale_and_lift() {
     const std::string lua = all_helpers();
     const auto begin = lua.find("function __psycoop_scale_entity");
@@ -128,6 +162,7 @@ void test_sizes() {
 } // namespace
 
 int main() {
+    test_remote_power_particles();
     test_scale_and_lift();
     test_both_kinds_are_raised();
     test_visible_during_door_jump();

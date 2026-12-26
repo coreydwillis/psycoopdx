@@ -4800,6 +4800,7 @@ constexpr const char* kSharedLuaHelperChunk1b = R"lua(
         __psycoop_fx_beam_seq[key] = nil
         __psycoop_fx_invis[key] = nil
         __psycoop_fx_aura_ticks[key] = nil
+        if __psycoop_fx_djump then __psycoop_fx_djump[key] = nil end
         if __psycoop_fx_slam then __psycoop_fx_slam[key] = nil end
     end
 
@@ -5775,6 +5776,7 @@ constexpr const char* kSharedLuaHelperChunk2b = R"lua(
             __psycoop_fx_duster = {}
             __psycoop_fx_duster_ticks = {}
             __psycoop_fx_p_cd = {}
+            __psycoop_fx_djump = {}
             __psycoop_fx_live = {}
             __psycoop_fx_exp = {}
             __psycoop_fx_pool = {}
@@ -6787,6 +6789,7 @@ R"lua(            while idx <= __psycoop_koth_cand_n and chosen_n < 10 do
     -- Pure Lua 4.0 bit test + Real Psychonauts Particle FX + Non-Raz Held Item Visibility (Cobweb Duster, etc.)
     if __psycoop_fx_flags == nil then __psycoop_fx_flags = 0 end
     if __psycoop_fx_p_cd == nil then __psycoop_fx_p_cd = {} end
+    if __psycoop_fx_djump == nil then __psycoop_fx_djump = {} end
     if __psycoop_fx_slam == nil then __psycoop_fx_slam = {} end
     if __psycoop_fx_duster == nil then __psycoop_fx_duster = {} end
     if __psycoop_fx_duster_ticks == nil then __psycoop_fx_duster_ticks = {} end
@@ -6971,17 +6974,15 @@ R"lua(            while idx <= __psycoop_koth_cand_n and chosen_n < 10 do
         if (hb(f, 128) == 1 or (strfind and (strfind(a, "confusion", 1, 1) or strfind(a, "confuse", 1, 1)))) and __psycoop_fx_ready(key, "conf", 18) == 1 then
             __psycoop_burst_fx('Global.Effects.ConfusionEmitterObject', x + fxv * 95, y + 95, z + fzv * 95, ry)
         end
-        -- Levitation ball rolling rings & Double-Jump / Bounce pop burst
-        if (hb(f, 512) == 1 or (strfind and (strfind(a, "doublejump", 1, 1) or strfind(a, "bubblejump", 1, 1)))) and __psycoop_fx_ready(key, "djmp", 18) == 1 then
+        -- PsiBallRingsFX is a continuous emitter. Repeated network updates used to
+        -- leave a ring under remote players. The ball mesh and power auras already
+        -- show held powers. Only a new double jump gets a brief bounce and pop.
+        local djump = hb(f, 512) == 1 or (strfind and (strfind(a, "doublejump", 1, 1) or strfind(a, "bubblejump", 1, 1)))
+        if djump and not __psycoop_fx_djump[key] then
             __psycoop_burst_fx('Global.Effects.PsiBallRingsBounceFX', x, y + 20, z, ry)
             __psycoop_burst_fx('Global.Effects.BallPopFX', x, y + 25, z, ry)
-        elseif hb(f, 32) == 1 and __psycoop_fx_ready(key, "roll", 36) == 1 then
-            __psycoop_burst_fx('Global.Effects.PsiBallRingsFX', x, y + 15, z, ry)
         end
-        -- Telekinesis / Clairvoyance psychic ring pulse
-        if (hb(f, 4) == 1 or hb(f, 16) == 1) and __psycoop_fx_ready(key, "tk", 18) == 1 then
-            __psycoop_burst_fx('Global.Effects.PsiBallRingsFX', x, y + 80, z, ry)
-        end
+        __psycoop_fx_djump[key] = djump
         -- Palm Bomb landing and crane chop: the game's own effect, once per move.
         -- Repeating it, or playing it on the way down, buries other players in particles.
         local slam_move = 0
@@ -7851,7 +7852,7 @@ R"lua(    -- who: "local" or a puppet id. Moves a third of the way each time, so
         if slot > 4 then slot = 1 end
         __psycoop_fx_ring = slot
         -- Always stop and recycle/kill the previous occupant of this ring slot so
-        -- continuous emitters (PsiBallRingsFX, FireStartFX, etc.) NEVER leak on the ground.
+        -- continuous emitters such as FireStartFX do not leak on the ground.
         __psycoop_stop_fx_slot(slot)
         local fx = nil
         local pool = nil
