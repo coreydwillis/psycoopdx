@@ -454,7 +454,10 @@ def launch_psychonauts(
         gameplay if gameplay is not None else load_gameplay_settings(cfg),
         active_fixes,
     )
+    saved_tweaks = tweaks
     if cut_level:
+        if os_name == "macos":
+            raise RuntimeError("Use the native macOS launcher to play cut levels.")
         tweaks = f"cut_level_{cut_level},{tweaks}".rstrip(",")
 
     # Apply universal profile .ini modernization fixes & control bindings before launching
@@ -485,9 +488,12 @@ def launch_psychonauts(
         for k in os_env_unset:
             env.pop(k, None)
         env.update(os_env_set)
-        if sync_windows_d3d9_proxy(game_dir, active_gfx, tweaks):
+        # Only the game process gets the temporary level. Never persist it in the INI.
+        if sync_windows_d3d9_proxy(game_dir, active_gfx, saved_tweaks, require_proxy=bool(cut_level)):
             env.update(build_graphics_env_vars(active_gfx))
             env["PSY_TWEAKS"] = tweaks
+        elif cut_level:
+            raise RuntimeError("The graphics library could not be installed, so the level can't start.")
         proc = subprocess.Popen(
             cmd,
             cwd=str(game_dir),

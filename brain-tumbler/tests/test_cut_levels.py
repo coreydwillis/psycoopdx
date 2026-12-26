@@ -107,6 +107,31 @@ def pack(scripts: list[str]) -> bytes:
             + struct.pack("<H", len(scripts)) + entries + struct.pack("<H", 0) + b"SCENE")
 
 
+class TestLaunchGuards(unittest.TestCase):
+    def test_external_game(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            proc = Path(folder)
+            (proc / "12").mkdir()
+            comm = proc / "12" / "comm"
+            comm.write_bytes(b"Steam\n")
+            self.assertFalse(cut_content.game_running(proc))
+            for name in (b"Psychonauts\n", b"Psychonauts.exe\n"):
+                comm.write_bytes(name)
+                self.assertTrue(cut_content.game_running(proc))
+
+    def test_missing_windows_proxy_stops_launch(self) -> None:
+        from brain_tumbler.core import settings
+        with tempfile.TemporaryDirectory() as folder, patch.object(settings, "current_os", return_value="windows"), \
+                patch.object(settings, "load_launcher_config", return_value={}), patch.object(settings, "apply_profile_fixes"), \
+                patch.object(settings, "sync_windows_d3d9_proxy", return_value=False) as proxy, patch("subprocess.Popen") as start:
+            game = Path(folder)
+            (game / "Psychonauts.exe").touch()
+            with self.assertRaisesRegex(RuntimeError, "graphics library"):
+                settings.launch_psychonauts(game, cut_level="loar")
+            start.assert_not_called()
+            self.assertNotIn("cut_level_", proxy.call_args.args[2])
+
+
 class TestCutLevels(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:

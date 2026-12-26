@@ -18,6 +18,17 @@ class CutLevel:
     about: str
 
 
+def game_running(proc: Path = Path("/proc")) -> bool:
+    """Include Steam and other launches visible to this Linux process."""
+    for entry in proc.glob("[0-9]*/comm"):
+        try:
+            if entry.read_bytes().strip().lower() in (b"psychonauts", b"psychonauts.exe"):
+                return True
+        except OSError:
+            continue  # process exited or is inaccessible
+    return False
+
+
 def find_tool() -> Path | None:
     tool = Path(__file__).resolve().parent.parent / "native" / "cut-levels"
     return tool if tool.is_file() else None

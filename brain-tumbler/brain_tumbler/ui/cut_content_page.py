@@ -116,7 +116,7 @@ class CutContentPage(Adw.PreferencesPage):
         game = self._game_dir()
         if self._busy:
             return
-        if not quiet and self._game_running():
+        if not quiet and (self._game_running() or cut_content.game_running()):
             self.disc_row.set_subtitle(DISC_HELP)
             self._notify("Close Psychonauts first.")
             return
