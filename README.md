@@ -31,7 +31,7 @@
 Brain Tumbler sets up the original game for modern computers and adds online multiplayer. It opens with two buttons, **Single Player** and **Multiplayer**.
 
 > [!IMPORTANT]
-> Versions marked **Pre-release** on the [Releases page](https://github.com/coreydwillis/brain-tumbler/releases) are newer, but less tested in the real game. The release notes say what hasn't been tried yet. Brain Tumbler replaces two older apps, Psychonauts Launcher and PsyCoopDX.
+> Versions marked **Pre-release** on the [Releases page](https://github.com/coreydwillis/brain-tumbler/releases) are newer, but less tested in the real game. The release notes say what hasn't been tried yet.
 
 ### Single player
 

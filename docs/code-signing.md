@@ -4,7 +4,7 @@ The Windows files aren't signed yet, so a browser or Windows may [warn about the
 
 ## Check Where a File Came From
 
-From version 2.0.4, every file on the [releases page](https://github.com/coreydwillis/brain-tumbler/releases) has a GitHub attestation. It proves that the file was built on GitHub by this project and hasn't changed since. With the [GitHub CLI](https://cli.github.com/) installed and signed in, run:
+From version 2.1.0, every file we add to the [releases page](https://github.com/coreydwillis/brain-tumbler/releases) has a GitHub attestation. It proves that the file was built on GitHub by this project and hasn't changed since. The **Source code** archives that GitHub adds by itself have none. With the [GitHub CLI](https://cli.github.com/) installed and signed in, run:
 
 ```sh
 gh attestation verify <file> --repo coreydwillis/brain-tumbler

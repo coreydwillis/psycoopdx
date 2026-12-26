@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(brain-tumbler-multiplayer VERSION 1.11.0 LANGUAGES C CXX)
+project(brain-tumbler-multiplayer VERSION 1.12.0 LANGUAGES C CXX)
 
 # Shown on the brain, so players can see which version is running.
 # Brain Tumbler's version also has the build number in test builds. See scripts/label_build.py.

@@ -52,9 +52,14 @@
   </requires>
   <content_rating type="oars-1.1"/>
   <releases>
-    <release version="2.0.4-alpha.0" type="development" date="2026-12-24">
+    <release version="2.1.1-alpha.0" type="development" date="2026-12-24">
       <description>
         <p>Test builds of the next version. Each one has its own build number.</p>
+      </description>
+    </release>
+    <release version="2.1.0" date="2026-12-24">
+      <description>
+        <p>Update Now installs updates by itself, and so can your app store. The Party Playlist no longer gets stuck. The app has a new ID, so remove 2.0.3 or older first. Settings start fresh, and everyone in a game needs this version.</p>
       </description>
     </release>
     <release version="2.0.3" date="2026-12-24">

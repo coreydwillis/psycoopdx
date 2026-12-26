@@ -58,8 +58,6 @@ nav:
         url: "/docs/code-signing.html"
   - heading: "Related Projects"
     links:
-      - name: "Psychonauts Launcher (older app)"
-        url: "https://coreydwillis.github.io/psychonauts-launcher/"
       - name: "Nebula"
         url: "https://coreydwillis.github.io/nebula-gog/"
       - name: "PsyNet Server"

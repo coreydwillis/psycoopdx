@@ -80,7 +80,7 @@ Then open **Brain Tumbler** from your app menu. If you use [Nebula](https://gith
 
 1. **Open Brain Tumbler.** It looks for your game automatically. If it doesn't find it, choose the folder where *Psychonauts* is installed.
 2. **Click Single Player or Multiplayer.** The first time, the launcher uses your screen's resolution, the recommended graphics, the bug fixes, and button prompts that match your controller.
-3. **Change anything you like in Settings.** **Gameplay** has optional tweaks and cheats for single player, all off by default. To start over, use **Reset to Recommended** or **Reset to Game Defaults**. Your settings are saved.
+3. **Change anything you like in Settings.** **Gameplay** has optional tweaks and cheats for single player, all off by default. To start over, use **Reset to Recommended** or **Reset to Game Defaults** in **Launch**. Your settings are saved.
 
 ### Play Online
 
