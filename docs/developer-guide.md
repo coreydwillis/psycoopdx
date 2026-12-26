@@ -98,7 +98,7 @@ Use the class the game uses for the same move, and play it as often as the game 
 | :--- | :--- | :--- |
 | Ground slam | `PalmBombFX` | Once, when `palmbomb_end` starts |
 | Crane chop | `MeleeCraneFX` | Once, when `crane` starts |
-| Double jump | `PsiBallRingsBounceFX`, `BallPopFX` | Every 18 ticks at most |
+| Double jump | `PsiBallRingsBounceFX`, `BallPopFX` | Once per jump (keyed by action sequence) |
 | Psi blast | `PsiBlastFX`, `PsiRailFX` | Every 10 ticks at most |
 | Hurt | `RazDamageFX` | Every 16 ticks at most |
 
