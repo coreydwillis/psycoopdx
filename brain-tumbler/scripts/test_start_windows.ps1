@@ -80,8 +80,9 @@ Assert ([bool]($lines -like "setting PSY_TWEAKS=*fix*")) "Single Player has the 
 # turn off, so only the real game shows that part.
 $packs = Join-Path $game "WorkResource\PCLevelPackFiles"
 $null = New-Item -ItemType Directory -Force $packs
-$null = "common.ppf", "ACTIONLAND.ppf", "ACTIONLAND.apf" | ForEach-Object { New-Item -ItemType File (Join-Path $packs $_) }
-"ACTIONLAND.ppf", "ACTIONLAND.apf" | Set-Content (Join-Path $packs "brain-tumbler-cut-content.txt")
+$null = "common.ppf", "ACTIONLAND.ppf", "ACTIONLAND.apf" | ForEach-Object { [IO.File]::WriteAllText((Join-Path $packs $_), "x") }
+$manifest = [IO.File]::ReadAllText((Join-Path $root "tests\native\cut-content.txt")).Replace("`r`n", "`n")
+[IO.File]::WriteAllText((Join-Path $packs "brain-tumbler-cut-content.txt"), $manifest)
 $lines = Start-Game "Settings", "Cut Content", "Play Level"
 Assert ([bool]($lines -like "setting PSY_TWEAKS=cut_level_actionland,*")) "Play Level starts the level" $lines
 Assert ($lines -contains $graphics) "Play Level loads the graphics library" $lines

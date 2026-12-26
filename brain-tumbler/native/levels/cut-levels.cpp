@@ -1063,6 +1063,8 @@ std::vector<std::string> added_files(const fs::path &folder, Bytes *verified = n
                 std::string name = std::string(l.code) + end;
                 fs::path path = folder / name;
                 if (!fs::is_regular_file(fs::symlink_status(path))) continue;
+                const auto prefix = name + "\t" + std::to_string(fs::file_size(path)) + "\t";
+                if (std::none_of(records.begin(), records.end(), [&](const std::string &r) { return r.find(prefix) == 0; })) continue;
                 std::string expected = record(name, read_file(path));
                 if (std::find(records.begin(), records.end(), expected) != records.end()) {
                     names.push_back(name);

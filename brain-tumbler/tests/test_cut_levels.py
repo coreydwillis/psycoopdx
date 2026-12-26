@@ -294,6 +294,22 @@ class TestCutLevels(unittest.TestCase):
             cut_content.add(self.image, self.folder, lambda text: None)
             self.assertTrue((moved / "PCLevelPackFiles" / "ACTIONLAND.ppf").exists(), place)
 
+    def test_start_fixture_and_interrupted_refresh(self) -> None:
+        manifest = self.packs / "brain-tumbler-cut-content.txt"
+        fixture = (ROOT / "tests/native/cut-content.txt").read_text().encode()
+        manifest.write_bytes(fixture)
+        for name in ("ACTIONLAND.ppf", "ACTIONLAND.apf"):
+            (self.packs / name).write_bytes(b"x")
+        self.assertEqual([level.name for level in cut_content.levels(self.game)], ["actionland"])
+        cut_content.add(self.image, self.game, lambda text: None)
+        # During publication the manifest contains both generations. Simulate a stop
+        # after one pack was replaced but the other still contains its original bytes.
+        manifest.write_bytes(manifest.read_bytes() + fixture.split(b"\n", 1)[1])
+        (self.packs / "ACTIONLAND.apf").write_bytes(b"x")
+        self.assertEqual(len(cut_content.levels(self.game)), 11)
+        cut_content.remove(self.game)
+        self.assertEqual(self.contents(), self.before)
+
     def test_no_game(self) -> None:
         with self.assertRaisesRegex(cut_content.CutContentError, "level files weren't found"):
             cut_content.levels(self.folder)

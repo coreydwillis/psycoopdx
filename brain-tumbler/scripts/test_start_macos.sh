@@ -27,8 +27,8 @@ mkdir -p "$game/Contents/$1"
 packs="$game/Contents/WorkResource/PCLevelPackFiles"
 if [ "$1" = WorkResource ]; then
     mkdir -p "$packs"
-    touch "$packs/common.ppf" "$packs/ACTIONLAND.ppf" "$packs/ACTIONLAND.apf"
-    printf 'ACTIONLAND.ppf\nACTIONLAND.apf\n' > "$packs/brain-tumbler-cut-content.txt"
+    for name in common.ppf ACTIONLAND.ppf ACTIONLAND.apf; do printf x > "$packs/$name"; done
+    cp "$(dirname "$source")/cut-content.txt" "$packs/brain-tumbler-cut-content.txt"
 fi
 codesign --force --sign - "$game"
 }

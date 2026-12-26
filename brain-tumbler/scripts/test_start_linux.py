@@ -105,8 +105,8 @@ def main() -> None:
         packs = game / "WorkResource" / "PCLevelPackFiles"
         packs.mkdir(parents=True)
         for name in ("common.ppf", "ACTIONLAND.ppf", "ACTIONLAND.apf"):
-            (packs / name).touch()
-        (packs / "brain-tumbler-cut-content.txt").write_text("ACTIONLAND.ppf\nACTIONLAND.apf\n")
+            (packs / name).write_bytes(b"x")
+        (packs / "brain-tumbler-cut-content.txt").write_bytes(SOURCE.with_name("cut-content.txt").read_text().encode())
         lines = play(game, env, "tab 7", "Play Level")
         check(any(line.startswith("setting PSY_TWEAKS=cut_level_actionland,") for line in lines), "Play Level starts the level", lines)
         check("save kept out" in lines, "A leftover level can't save", lines)
