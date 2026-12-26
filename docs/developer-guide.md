@@ -180,7 +180,7 @@ Pull requests also build the game library and launcher on all three systems.
 | `test_gamemode_and_resilience` | Modes, rules, reconnecting |
 | `test_party_modes` | Mode rules in a four-player lobby |
 | `test_host_migration` | Another player taking over when the host leaves, on a LAN and through PsyNet |
-| `test_coop_scenes` | Where the co-op story starts, and joining, leaving and skipping around cutscenes |
+| `test_coop_scenes` | Story start, shared pickups and powers, save and rejoin, level following, independent travel and cutscenes |
 | `test_peer_channel` | Message delivery on a bad connection |
 | `test_overlay_mouse` | Emote wheel mouse, hidden input, control pause |
 | `test_game_rules` | Reading the rules, and the rules pop-up |
@@ -192,6 +192,17 @@ Pull requests also build the game library and launcher on all three systems.
 | `test_lua_mod_host` | Mods |
 | `test_decomp_adapter` | The future native adapter |
 | `test_launcher_security.py` | Linux launcher, and rules that apply to all launchers |
+
+### Checking the co-op campaign in the game
+
+The loopback tests request each registered map using a stand-in game. Use two real clients to check the story scripts and characters before signing off on a campaign playthrough.
+
+1. Pick different models. Enable **Profile > My Character in Cutscenes** on only one client. Host **Play Co-op** in an empty slot. Ready up and check that both see the opening movie and start at the Kids' Cabins with the normal starting inventory.
+2. Play through Basic Braining. Have the guest collect a figment and the host complete a goal. Check both journals, then check that each new PSI power works on both clients. In live player scenes, check the model on each screen and that control returns afterward.
+3. At a camp exit, let the guest leave first. They should return to the host. Then have the host move on while the guest finishes a scene. Check the guest follows, the next objective works and neither player is stuck behind a locked door.
+4. Save with **Save the Story**, quit both games and resume the same slot. Join late from the second computer. Check the area, objectives, inventory, powers and collected objects against the previous session.
+5. Continue through each mental world, nightfall, the asylum and Meat Circus. Repeat the save check at chapter boundaries. Verify scripted travel, boss defeats, the final scene and return to the menu. Record the first divergent objective, level code, player role and last save if progression stalls.
+6. Start a separate Free-Roam game. Check the players can stay in different areas, then reopen the campaign and verify the party loadout stayed out of the story save.
 
 ### The Real PsyNet Server
 

@@ -215,6 +215,18 @@ public:
     }
     bool has_password() const { return !password_hash_.empty(); }
     void set_gamemode(const std::string& gamemode) {
+        // Party modes grant everything. Save before that happens and detach the
+        // slot so switching back cannot write those unlocks into the campaign.
+        if (role_ == NetworkRole::Host && gamemode_ == "coop" && !gamemode.empty() &&
+            gamemode != "coop" && !coop_save_slot_.empty()) {
+            save_coop_progress(nullptr, true);
+            if (last_story_save_ == StorySave::Saved || last_story_save_ == StorySave::NotStarted) {
+                coop_save_slot_.clear();
+                story_save_ours_ = false;
+                story_saved_at_ = 0;
+                loaded_from_save_ = false;
+            }
+        }
         gamemode_ = gamemode.empty() ? "coop" : gamemode;
         if (role_ == NetworkRole::Host) {
             session_.global_sync_table().set("gamemode", gamemode_);
@@ -274,6 +286,7 @@ public:
         peaceful_aggressive_animals_ = peaceful_aggressive_animals;
     }
     void configure_shared_options(const SharedOptionValues& values) { shared_options_ = values; }
+    void configure_cutscene_character(bool enabled) { cutscene_character_ = enabled; }
     void configure_hud_prefs(bool show_radar, bool compact_hud) {
         show_radar_ = show_radar;
         compact_hud_ = compact_hud;
@@ -295,6 +308,9 @@ public:
     bool free_roam_override() const { return free_roam_override_; }
     void set_free_roam_override(bool enabled, EngineAdapter* adapter = nullptr);
     bool is_coop_gated() const;
+    bool follows_story_host() const {
+        return role_ == NetworkRole::Client && connected_ && !server_is_dedicated() && is_coop_gated();
+    }
     bool are_all_areas_unlocked() const { return !is_coop_gated(); }
     const std::string& coop_save_slot() const { return coop_save_slot_; }
     bool loaded_from_save() const { return loaded_from_save_; }
@@ -419,6 +435,8 @@ private:
     StoryStart story_start() const;
     void set_story_start(StoryStart value);
     std::string story_level() const;
+    bool teleport_to_slot(std::uint8_t target, EngineAdapter& adapter);
+    bool story_host_leads_travel(EngineAdapter& adapter) const;
     void tick_story_wait(EngineAdapter& adapter, const std::string& current_level, float dt);
     void begin_story(EngineAdapter& adapter);
     void warp_to_story(EngineAdapter& adapter);
@@ -487,6 +505,8 @@ private:
     std::string story_pending_level_;    // on the way there from the waiting room
     float story_pending_sec_ = 0.0f;
     float story_wait_sec_ = 0.0f;
+    std::string follow_story_level_;
+    float follow_story_sec_ = 0.0f;
     std::string last_played_level_;      // the last level that wasn't a menu
     bool keep_cutscenes_ = true;
     bool scenes_sent_ = true;            // what the game was last told
@@ -530,6 +550,7 @@ private:
     bool intro_warp_sent_ = false;
     bool client_joined_host_level_ = false;
     bool status_announced_ = false;
+    bool cutscene_character_ = false;
     bool local_character_applied_ = false;
     float intro_retry_accum_ = 0.0f;
     float client_join_wait_sec_ = 0.0f;

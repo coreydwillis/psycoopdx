@@ -25,7 +25,7 @@ struct CoopConfig {
     std::string character = "raz";
     std::string gamemode = "freeroam"; // people gather in the Hangout, then switch to what they want to play
     bool skip_intro = true;        // Skip opening logos/menus and warp directly into start_level
-    bool keep_cutscenes = false;   // true = Story Co-op (keep cutscenes); false = Free-Roam Co-op
+    bool keep_cutscenes = true;    // Story scenes play unless the host opts out.
     std::string start_level = "CAMA"; // Default starting world (Whispering Rock Campground)
     std::string relay_host;           // Optional PsyNet open-source online relay hostname/IP
     std::uint16_t relay_port = 27779; // Default RelayServer UDP port
@@ -78,6 +78,7 @@ struct CoopConfig {
     bool rules_popup = true;          // Players see a short pop-up with the rules when they join, or when the mode or rules change
     bool shared_healing = true;       // Shared Co-op Healing: health pickups share +1 HP with teammates in the same map
     bool show_radar = true;           // Show circular Psychic Compass Radar HUD overlay (#67)
+    bool cutscene_character = false;  // Personal choice for real-time scenes using the player actor
     bool compact_hud = false;         // Compact HUD layout: hides bottom hotkey strip & trims status bar (#67)
     int ui_scale = 100;               // UI Scale in percent, on top of the automatic size for the screen (src/ui/ui_scale.h)
     bool dedicated_host = false;      // Always-On Dedicated Host mode (auto-rotates party modes + /vote enabled)
@@ -205,6 +206,7 @@ inline void apply_config_setting(CoopConfig& cfg, const std::string& key, const 
     else if (key == "coop_revive" || key == "revive") cfg.coop_revive = parse_bool_str(val, cfg.coop_revive);
     else if (key == "shared_healing" || key == "shared_heal") cfg.shared_healing = parse_bool_str(val, cfg.shared_healing);
     else if (key == "show_radar" || key == "radar") cfg.show_radar = parse_bool_str(val, cfg.show_radar);
+    else if (key == "cutscene_character") cfg.cutscene_character = parse_bool_str(val, cfg.cutscene_character);
     else if (key == "compact_hud" || key == "compact") cfg.compact_hud = parse_bool_str(val, cfg.compact_hud);
     else if (key == "ui_scale") cfg.ui_scale = valid_ui_scale(std::atoi(val.c_str()));
     else if (key == "dedicated_host" || key == "always_on_host") cfg.dedicated_host = parse_bool_str(val, cfg.dedicated_host);

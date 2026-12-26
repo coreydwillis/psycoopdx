@@ -910,7 +910,8 @@ private:
             case A::DropTeamCheckpoint: return "Marks a spot here that the group can come back to.";
             case A::WarpToTeamCheckpoint: return "Takes you to the group's checkpoint.";
             case A::VisitCollectiveUnconscious: return "Goes to the room with a door to every mind.";
-            case A::ReturnToHub: return "Leaves this world and goes to camp.";
+            case A::ReturnToHub: return net.is_coop_gated() && !net.server_is_dedicated()
+                ? "Takes the whole group back to camp." : "Leaves this world and goes to camp.";
             case A::ShowLastRound: return "Who won the last round, and the scores.";
             case A::ShowLeaderboard: return "Scores for everyone since the session started.";
             case A::TogglePhotoMode: return "Hides everything on screen for a clean screenshot.";
@@ -1064,17 +1065,18 @@ private:
         const auto& me = net.session().network_players()[net.local_global_index()];
         items.push_back({MenuActionId::BrowseCharacters, "Choose a Character", cdef.display_name});
         items.push_back({MenuActionId::SwitchCharacter, "Next Character", kCharKey});
-        if (!me.level_code.empty() && me.level_code != "CAMA") {
+        const bool lead_travel = !net.follows_story_host();
+        if (lead_travel && !me.level_code.empty() && me.level_code != "CAMA") {
             items.push_back({MenuActionId::DropTownPortal, "Open a Portal to Camp", ""});
         }
-        if (net.are_all_areas_unlocked() || net.unlock_all_items()) {
+        if (lead_travel && (net.are_all_areas_unlocked() || net.unlock_all_items())) {
             items.push_back({MenuActionId::DropCuPortal, "Open a Door to the Collective Unconscious", ""});
             items.push_back({MenuActionId::VisitCollectiveUnconscious, "Collective Unconscious", ""});
         }
-        if (net.hub_warp_portal() || (net.are_all_areas_unlocked() && is_host)) {
+        if (lead_travel && (net.hub_warp_portal() || (net.are_all_areas_unlocked() && is_host))) {
             items.push_back({MenuActionId::OpenWarpPortal, "Open a Portal to Any World...", ""});
         }
-        if (near_portal_ >= 0 && near_portal_ < static_cast<int>(kMaxPlayers)) {
+        if (lead_travel && near_portal_ >= 0 && near_portal_ < static_cast<int>(kMaxPlayers)) {
             if (const auto portal = net.active_world_portal(static_cast<std::uint8_t>(near_portal_)); portal && portal->source_level == me.level_code) {
                 items.push_back({MenuActionId::EnterPortal, "Enter " + portal->owner_name + "'s Portal", "E", near_portal_});
             }
@@ -1088,7 +1090,7 @@ private:
                 items.push_back({MenuActionId::WarpToTeamCheckpoint, "Go to " + cp->owner_name + "'s Checkpoint", ""});
             }
         }
-        if (!me.level_code.empty() && me.level_code != "CAMA") {
+        if (lead_travel && !me.level_code.empty() && me.level_code != "CAMA") {
             items.push_back({MenuActionId::ReturnToHub, "Camp", ""});
         }
         if (is_host && mode == GameMode::Coop) {

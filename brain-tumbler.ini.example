@@ -31,8 +31,10 @@ gamemode = freeroam
 ; Skip opening logos/title menus and drop directly into start_level (like sm64coopdx)
 skip_intro = true
 
-; false = Free-Roam Co-op (skip cutscenes); true = Story Co-op (keep all story cutscenes)
-keep_cutscenes = false
+; Play story scenes for the group. This does not affect level travel.
+keep_cutscenes = true
+; Show your chosen character in live scenes that use the player.
+cutscene_character = false
 
 ; Starting level when skip_intro = true (CAMA = Whispering Rock Campground, CASA = Sasha's Lab, CAGP = GPC & Wilderness, MMI1 = Milkman, BVES = Black Velvetopia)
 start_level = CAMA

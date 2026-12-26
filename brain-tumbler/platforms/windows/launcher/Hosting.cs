@@ -13,7 +13,7 @@ namespace BrainTumbler
     class HostingSetup
     {
         public string Mode = "freeroam", StartLevel = "CAMA", RoomName = "", Who = "anyone", RoomCode = "";
-        public bool StoryCutscenes, InvitesIncludePassword;
+        public bool StoryCutscenes = true, InvitesIncludePassword;
         public int Port = 27777;
         public Dictionary<string, object> Rules = Hosting.NormalRules("freeroam");
 

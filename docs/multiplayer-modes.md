@@ -7,10 +7,14 @@
 Switch modes before launch or live in-game as Host with **`F11`** (Linux/Windows) / **`⌥-`** (macOS), and start/restart competitive rounds with **`F10`** / **`⌥0`**:
 
 ### 1. Co-op Campaign (`coop`)
-Explore Whispering Rock and Mental Worlds together or independently while sharing PSI powers, PSI rank, arrowheads, collectibles, broken objects, quest goals, doors/switches, shared inventory items, and 10 Hz Area-Host NPC/enemy sync.
+**Host a Game > Play Co-op** starts or resumes one shared story. The host leads the group between areas. Explore the current area together, collect items and unlock PSI powers as you play. Everyone shares story flags, goals, inventory pickups, collectibles and powers, including players who join later.
+
+- **Moving between areas:** Take the normal exits. If a guest is still in another area after a short wait, their game loads the host's area. A guest watching a scene finishes it first. If the group takes different exits, the host's destination wins. Use **Go to a Teammate** to meet up within the area.
+- **Independent travel:** Pick **Free-Roam Hangout** to explore different levels. The advanced Free-Roam Override and dedicated servers also allow independent travel.
 - **Natural Gated Progression (Default):** A new Co-op Campaign starts where the game does: the opening movie, then the Kids' Cabins (`CAKC`). A saved one continues in its last level, without the movie. It respects Psychonauts' natural gated world progression unless the Host enables **Override Gated Progression (Free-Roam)** in the launcher or live via `/freeroam on` (which unlocks all 48 maps and the Hub Psychic Warp Portal).
 - **Saving:** The story saves by itself in the slot you picked. See [Saving a Co-op Story](#saving-a-co-op-story).
-- **Opening Story Cutscene & In-Game Cutscenes:** The opening movie (`INTRO.bik`) plays for everyone when a new story starts. Turn it off with **Opening Story Movie** in the rules. **Story Cutscenes** keeps or skips the scenes inside levels.
+- **Opening Story Cutscene & In-Game Cutscenes:** The opening movie (`INTRO.bik`) plays for everyone when a new story starts. Turn it off with **Opening Story Movie** in the rules. **Play Co-op** keeps scenes inside levels on. When hosting from **Advanced**, use **Story Cutscenes** to change this for the group.
+- **My Character in Cutscenes:** Each player can turn this on in **Profile** to use their chosen model in live scenes that animate the player. It starts off. Prerecorded movies and scenes that use separate actors keep their original characters. Other models may move differently from Raz.
 - **Waiting for Everyone:** A new story first loads the Main Grounds as a waiting room. When every player is ready (**I'm Ready** in the `F2`/`⌥2` menu, or `/ready`), a 5-second countdown runs and the story starts for all of them. The host can start without the rest with `F10`/`⌥0` or **Start the Story Now**. Nothing done in the waiting room is kept, and the camp's exits are closed. If someone stops being ready, or a new player joins, the countdown stops. To start at once instead, turn off **Wait for Everyone** in the rules. Saved stories, dedicated servers and games that start anywhere but the Kids' Cabins never wait.
 - **Joining During a Cutscene:** Players who join during the opening movie see it from the start, then go into the story without waiting for the host. If the host is still in the menu, they wait there. In a level, each player watches their own scenes. Changes other players make to the level wait until your scene ends. If a scene never ends, use `/unstuck`.
 - **Map Join / Leave Notifications:** Players automatically get a chime and HUD alert whenever a teammate joins or leaves the map they are currently in.
@@ -27,6 +31,7 @@ There are three save slots, on the host's computer. **Host a Game > Play Co-op**
 - **It saves by itself** when the host enters an area, every minute, and when the host leaves. A message says so in each new area, and also says if the story isn't being saved.
 - **To save it any time,** the host opens the quick menu with `F2` (`⌥2` on macOS) and picks **Save the Story**, or types `/save`. The row shows the slot, or **NOT SAVED**. Picking it for a story with no slot puts it in the first empty one.
 - **What's kept:** the last area, PSI rank, powers, arrowheads, collected items and story progress. Going on starts everyone at the beginning of that area, not at the exact spot.
+- **Changing modes:** Switching away from Co-op saves the story in its current slot and disconnects that slot from the session. To continue with earned powers, return to the brain and pick the slot under **Play Co-op**. A live switch back from a party mode keeps that session's unlocks.
 - **Only the host's copy counts.** The same host has to open the story again. Everyone who joins gets its progress.
 - **Save in the game's own pause menu** is for single player. It doesn't save the co-op story.
 - **To empty a slot,** highlight it and press `X` twice (`X` on a controller too). The old story stays in the saves folder as `slot1-erased.save` until you erase that slot again. To get it back, rename it to `slot1.save`.
@@ -356,7 +361,7 @@ Cycle characters live in-game with **`F6`** (Linux/Windows) / **`⌥6`** (macOS)
 
 ## Chat Commands Reference
 - `/char <name>` - Switch playable character (type `/char` alone to list all character IDs, or `/char random` for a surprise pick)
-- `/goto <world>` - Travel independently to any of the 48 playable levels using friendly names (`camp`, `cabins`, `beach`, `lodge`, `sasha`, `tumbler`, `milla`, `lungfish`, `milkman`, `theater`, `waterloo`, `velvetopia`, `asylum`, `loboto`, `meat`, etc.) or codes (`SACU`, `MMI1`, `CAMA_NIGHT`, etc.); blocked during active competitive rounds
+- `/goto <world>` - In Free-Roam, travel independently to any of the 48 playable levels using friendly names (`camp`, `cabins`, `beach`, `lodge`, `sasha`, `tumbler`, `milla`, `lungfish`, `milkman`, `theater`, `waterloo`, `velvetopia`, `asylum`, `loboto`, `meat`, etc.) or codes (`SACU`, `MMI1`, `CAMA_NIGHT`, etc.); blocked during active competitive rounds
 - `/hub` (alias `/camp`) - Leave the current map and return straight to the Whispering Rock Main Grounds hub (`CAMA`), except during a round that keeps players on its map
 - `/cu` (aliases `/unconscious`, `/doors`) - Enter Psychonauts' Collective Unconscious door room with all 10 Mental World doors unlocked
 - `/cuportal` - Drop a glowing golden shared door right in front of you that warps any teammate pressing `E` straight into the Collective Unconscious

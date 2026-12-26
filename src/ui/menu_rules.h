@@ -155,6 +155,7 @@ inline std::vector<std::pair<std::string, std::string>> ui_scale_choices() {
 inline const std::vector<MenuRule>& menu_option_rules() {
     static const std::vector<MenuRule> kOptions = {
         {"Psychic Compass Radar", "show_radar", &CoopConfig::show_radar, nullptr, nullptr, {}, {}},
+        {"My Character in Cutscenes", "cutscene_character", &CoopConfig::cutscene_character, nullptr, nullptr, {}, {}},
         {"Compact HUD", "compact_hud", &CoopConfig::compact_hud, nullptr, nullptr, {}, {}},
         {"Discord Status", "discord_presence", &CoopConfig::discord_presence, nullptr, nullptr, {}, {}},
         {"Discord Join Buttons", "discord_invites", &CoopConfig::discord_invites, nullptr, nullptr, {}, {}},

@@ -395,8 +395,8 @@ void test_held_key_and_player() {
     // Door 2 opens Profile (centered, brain camera untouched), with Choose a Character on its own panel
     PSY_CHECK(p.list.title == "PROFILE" && !p.list.dock_left && p.menu.hides_game_keys());
     PSY_CHECK(p.list.items[0] == "Choose a Character" && p.list.shortcuts[0] == all[0].display_name &&
-              p.list.items[1] == "Your Name: Raz" && p.list.items[2] == "Options" && p.list.items[3] == "Help" &&
-              p.list.items[4] == "Back" && p.list.selected_index == 0);
+              p.list.items[1] == "Your Name: Raz" && p.list.items[2] == "Options" && p.list.items[3] == "My Character in Cutscenes" &&
+              p.list.items[4] == "Help" && p.list.items[5] == "Back" && p.list.selected_index == 0);
     PSY_CHECK(p.game.get("cam_slot") == "0");
     // Enter Choose a Character: docked left with only the 100 characters, character framed on the right
     p.press(&OverlayKeySnapshot::enter);
@@ -893,7 +893,7 @@ void test_simple_hosting() {
         p.press(&OverlayKeySnapshot::enter);
         PSY_CHECK(p.started.size() == 1);
         const CoopConfig& c = p.started[0];
-        PSY_CHECK(c.gamemode == "coop" && c.start_level == "CAKC" && c.show_story_intro && c.gravity_pct == 100 && !c.friendly_fire && c.enemies_attack);
+        PSY_CHECK(c.gamemode == "coop" && c.start_level == "CAKC" && c.show_story_intro && c.keep_cutscenes && !c.unlock_all_powers && !c.unlock_all_items && c.gravity_pct == 100 && !c.friendly_fire && c.enemies_attack);
         PSY_CHECK(c.coop_save_slot == "slot2" && c.lobby_password == "pw" && c.server_name == "Test Camp");
         PSY_CHECK(p.menu.choices().gamemode == "hide_and_seek" && p.menu.choices().gravity_pct == 50);
     }
@@ -1440,9 +1440,13 @@ void test_options_and_help() {
 
         PSY_CHECK(p.list.items.size() == 10);
 
-        // Back to Profile, on the Options row; then Help
+        // Back to Profile, enable the personal cutscene choice, then Help
         p.press(&OverlayKeySnapshot::escape);
         PSY_CHECK(p.list.title == "PROFILE" && p.list.selected_index == 2);
+        p.press(&OverlayKeySnapshot::down);
+        PSY_CHECK(p.list.shortcuts[3] == "OFF");
+        p.press(&OverlayKeySnapshot::enter);
+        PSY_CHECK(p.list.shortcuts[3] == "ON" && p.menu.choices().cutscene_character);
         p.press(&OverlayKeySnapshot::down);
         p.press(&OverlayKeySnapshot::enter);
         PSY_CHECK(p.list.title == "HELP" && p.list.items.size() == 6 && p.list.items[2] == "Hotkeys");
@@ -1453,20 +1457,20 @@ void test_options_and_help() {
         p.press(&OverlayKeySnapshot::escape);
         PSY_CHECK(p.list.title == "HELP" && p.list.selected_index == 2);
         p.press(&OverlayKeySnapshot::escape);
-        PSY_CHECK(p.list.title == "PROFILE" && p.list.selected_index == 3);
+        PSY_CHECK(p.list.title == "PROFILE" && p.list.selected_index == 4);
     }
     {
         // All of it is there next time
         Player p(cfg, 1, file, "127.0.0.1:9");
         const CoopConfig& c = p.menu.choices();
-        PSY_CHECK(!c.show_radar && c.port == 28000 && c.relay_host == "psynet.example.com" && c.relay_port == 4000);
+        PSY_CHECK(c.cutscene_character && !c.show_radar && c.port == 28000 && c.relay_host == "psynet.example.com" && c.relay_port == 4000);
         PSY_CHECK(c.ui_scale == 150 && p.menu.ui_scale() == 150);
         MenuChoices saved;
         PSY_CHECK(load_menu_choices(file, saved) && saved.relay_only);
         // Hosting and joining use the player's server and port
         p.open_advanced();
         p.press(&OverlayKeySnapshot::enter);
-        PSY_CHECK(p.started.size() == 1 && p.started[0].port == 28000 && !p.started[0].show_radar);
+        PSY_CHECK(p.started.size() == 1 && p.started[0].port == 28000 && p.started[0].cutscene_character && !p.started[0].show_radar);
     }
     set_relay_only(false);
     std::remove(file.c_str());

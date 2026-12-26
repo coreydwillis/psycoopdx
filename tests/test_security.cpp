@@ -1061,6 +1061,16 @@ int main() {
         PSY_CHECK(cfx.last_world_portal_sig[0].find("|MMI1|CAMA|") != std::string::npos);
         PSY_CHECK(cad.synced_portals >= 1);
 
+        // Story guests wait for the host. The same portal permits independent
+        // travel once the host enables Free-Roam.
+        PSY_CHECK(cnet.follows_story_host() && !cnet.enter_world_portal(0, cad) && cad.level == "MMI1");
+        PSY_CHECK(gm.handle_chat_command(hnet, &had, "/freeroam on"));
+        for (int i = 0; i < 12; ++i) {
+            hnet.tick(had, 0.04f);
+            cnet.tick(cad, 0.04f);
+            std::this_thread::sleep_for(std::chrono::milliseconds(3));
+        }
+        PSY_CHECK(!cnet.follows_story_host());
         // Peer walks near Host's Town Portal and presses [E] -> warps straight to CAMA!
         cad.near_slot = 0;
         ChatOverlayState chat_st{};
@@ -1082,8 +1092,7 @@ int main() {
         overlay.tick(ek, 0.016f, cnet, gm, cad, chat_st, menu_st);
         PSY_CHECK(cad.level == "CAMA");
 
-        // Enable Free-Roam -> Client drops a Destination Portal to BVES in CAMA -> Host sees it!
-        PSY_CHECK(gm.handle_chat_command(hnet, &had, "/freeroam on"));
+        // Client drops a Destination Portal to BVES in CAMA -> Host sees it!
         had.level = "CAMA";
         for (int i = 0; i < 8; ++i) {
             hnet.tick(had, 0.04f);
@@ -1195,6 +1204,9 @@ int main() {
         PSY_CHECK(had.items_unlocked && cad.items_unlocked);
         PSY_CHECK(had.cu_doors_unlocked && cad.cu_doors_unlocked);
 
+        // Unlocking items alone does not let a guest leave the story.
+        PSY_CHECK(cnet.follows_story_host() && !cnet.enter_collective_unconscious(cad));
+        PSY_CHECK(gm.handle_chat_command(hnet, &had, "/freeroam on"));
         // Host drops a shared golden Collective Unconscious Door (/cuportal) in CAMA -> Peer enters via [E]!
         PSY_CHECK(gm.handle_chat_command(hnet, &had, "/cuportal"));
         for (int i = 0; i < 10; ++i) {

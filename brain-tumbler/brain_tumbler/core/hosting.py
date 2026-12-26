@@ -43,7 +43,7 @@ def defaults() -> dict[str, Any]:
     return {
         "game_mode": "freeroam",
         "start_level": "CAMA",
-        "story_cutscenes": False,
+        "story_cutscenes": True,
         "room_name": "",
         "who_can_join": "anyone",
         "room_code": "",

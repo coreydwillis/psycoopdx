@@ -24,7 +24,7 @@ namespace BrainTumblerMultiplayer
         public string Gamemode = "freeroam";
         public string StartLevel = "CAMA";
         public bool SkipIntro = true;
-        public bool KeepCutscenes = false;
+        public bool KeepCutscenes = true;
         public string RelayHost = "";
         public int RelayPort = 27779;
         public string RoomCode = "";

@@ -459,7 +459,7 @@ class LauncherConfig:
     character: str = "raz"
     gamemode: str = "freeroam"
     skip_intro: bool = True
-    keep_cutscenes: bool = False
+    keep_cutscenes: bool = True
     start_level: str = "CAMA"
     relay_host: str = ""
     relay_port: int = 27779
