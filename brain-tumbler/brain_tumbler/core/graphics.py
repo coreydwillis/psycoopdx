@@ -393,6 +393,7 @@ def sync_windows_d3d9_proxy(
     game_dir: Path | str | None,
     enh: EnhancedGraphicsSettings | None,
     tweaks: str = "",
+    *, require_proxy: bool = False,
 ) -> bool:
     """Install or remove the Windows d3d9.dll proxy and psygraphics.ini inside game_dir.
 
@@ -407,7 +408,7 @@ def sync_windows_d3d9_proxy(
     dst_dll = gdir / "d3d9.dll"
     dst_ini = gdir / "psygraphics.ini"
 
-    if (enh is None or not enh.needs_native_hook()) and not tweaks:
+    if (enh is None or not enh.needs_native_hook()) and not tweaks and not require_proxy:
         if dst_dll.is_file() and _is_our_windows_proxy(dst_dll):
             try:
                 dst_dll.unlink()

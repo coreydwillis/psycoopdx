@@ -10,6 +10,7 @@ mkdir -p "$lib" "$files/bin" "$files/etc" "$files/lib/i386-linux-gnu/GL" \
     "$files/share/licenses/$id"
 printf '/app/lib/i386-linux-gnu\n' > "$files/etc/ld.so.conf"
 
+[ -f "brain_tumbler/native/cut-levels" ] || sh scripts/build_cut_levels.sh
 if [ ! -f "brain_tumbler/native/libpsygraphics.so" ]; then
     if [ -x "./scripts/build_linux_graphics.sh" ]; then
         ./scripts/build_linux_graphics.sh

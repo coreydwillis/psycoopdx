@@ -31,6 +31,8 @@ fi
 # Multiplayer goes inside the app. Its build signs it.
 ../../../platforms/macos/build.sh
 mkdir -p "$app/Contents/Helpers"
+clang++ -std=c++17 -arch x86_64 -arch arm64 -mmacosx-version-min=14.0 -O2 -Wall -Wextra \
+    ../../native/levels/cut-levels.cpp -o "$app/Contents/Helpers/cut-levels"
 cp -R ../../../platforms/macos/out/BrainTumblerMultiplayer.app "$app/Contents/Helpers/BrainTumblerMultiplayer.app"
 
 # Generate AppIcon.icns from 1024x1024 AppIcon.png
@@ -113,6 +115,7 @@ fi
 if [ -f "$app/Contents/Resources/libpsygraphics.dylib" ]; then
     codesign --force --sign - "$app/Contents/Resources/libpsygraphics.dylib"
 fi
+codesign --force --sign - "$app/Contents/Helpers/cut-levels"
 codesign --force --sign - "$app"
 codesign --verify --deep --strict "$app"
 

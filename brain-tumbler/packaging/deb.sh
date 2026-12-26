@@ -8,6 +8,7 @@ pkg=brain-tumbler
 id=io.github.coreydwillis.brain-tumbler
 version=$(python3 -c "import brain_tumbler; print(brain_tumbler.VERSION)")
 
+[ -f "brain_tumbler/native/cut-levels" ] || sh scripts/build_cut_levels.sh
 if [ ! -f "brain_tumbler/native/libpsygraphics.so" ]; then
     if [ -x "./scripts/build_linux_graphics.sh" ]; then
         ./scripts/build_linux_graphics.sh

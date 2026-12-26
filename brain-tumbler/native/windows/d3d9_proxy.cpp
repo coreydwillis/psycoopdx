@@ -287,6 +287,32 @@ static const uint8_t *find_bytes(const uint8_t *hay, size_t hay_len, const void 
     return nullptr;
 }
 
+/* Makes the game's save function return without writing anything. All saving goes through it: the
+ * autosave when a level starts, the autosave a script asks for, and the save menu. */
+static bool block_saves(uint8_t *text_base, size_t text_size) {
+    /*
+     *   55 8B EC               push ebp; mov ebp, esp
+     *   81 EC 24 0B 00 00      sub  esp, 0xb24
+     *   89 8D 70 F5 FF FF      mov  [ebp-0xa90], ecx
+     *   8B 0D                  mov  ecx, [game]
+     */
+    static const uint8_t code[17] = {
+        0x55, 0x8B, 0xEC, 0x81, 0xEC, 0x24, 0x0B, 0x00, 0x00,
+        0x89, 0x8D, 0x70, 0xF5, 0xFF, 0xFF, 0x8B, 0x0D,
+    };
+    static const uint8_t done[5] = { 0x33, 0xC0, 0xC2, 0x0C, 0x00 }; /* xor eax, eax; ret 12 */
+    uint8_t *save = (uint8_t *)find_bytes(text_base, text_size, code, sizeof(code));
+    if (!save) return false;
+    size_t rest = (size_t)(text_base + text_size - save) - 1;
+    if (find_bytes(save + 1, rest, code, sizeof(code))) return false;
+    DWORD old_prot = 0;
+    if (!VirtualProtect(save, sizeof(done), PAGE_EXECUTE_READWRITE, &old_prot)) return false;
+    memcpy(save, done, sizeof(done));
+    VirtualProtect(save, sizeof(done), old_prot, &old_prot);
+    FlushInstructionCache(GetCurrentProcess(), save, sizeof(done));
+    return true;
+}
+
 static uintptr_t find_lua_binding_impl(
     const uint8_t *img, size_t img_size,
     const uint8_t *text_base, size_t text_size,
@@ -492,6 +518,11 @@ static void resolve_engine_once() {
 
     if (psytweaks_enabled()) {
         resolve_lua(text_base, text_size);
+    }
+    if (psytweaks_cut_level()) {
+        g_psy_saves_blocked = block_saves((uint8_t *)text_base, text_size) ? 1 : 0;
+        write_diag_log(g_psy_saves_blocked ? "[psygraphics-win] saving is off for this level\n"
+                                           : "[psygraphics-win] the level was not started: saving can't be turned off\n", false);
     }
 
     /* 5. Optional: Patch ECamera::UpdateChaseCamera to hold vertical pitch (PSY_CAM_NO_AUTO_LEVEL) */

@@ -3,3 +3,4 @@ __pycache__/
 out/
 .venv/
 brain_tumbler/native/*.so
+brain_tumbler/native/cut-levels*

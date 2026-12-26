@@ -37,9 +37,9 @@ for attempt in {1..30}; do
             echo "Ctrl+2 didn't change the tab"
             exit 1
         fi
-        # Ctrl+3..7 open the remaining tabs
+        # Ctrl+3..8 open the remaining tabs
         last=captures/linux-graphics.png
-        for tab in 3:controls 4:gameplay 5:fixes 6:launch 7:hosting; do
+        for tab in 3:controls 4:gameplay 5:fixes 6:launch 7:hosting 8:cut-content; do
             xdotool key "ctrl+${tab%%:*}"
             sleep 2
             import -window "$window" "captures/linux-${tab#*:}.png"

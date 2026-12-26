@@ -242,6 +242,11 @@ static void scenario(const char *name, const char *tweaks, const char *before, c
     lua_close(L);
 }
 
+static const char CUT_BEFORE[] =
+    "level = 'STMU' function GetCurrentLevelName() return level end\n"
+    "function LoadNewLevel(name) note('load ' .. name) end\n"
+    "function Global.prepareNewGame(self) self.saved = {} note('new game') end\n";
+
 int main(void) {
     static const char all[] =
         "peaceful_predators,protect_animals,unlimited_lives,unlimited_ammo,regenerate_health,"
@@ -266,6 +271,20 @@ int main(void) {
     scenario("unlocks", "unlock_powers,unlock_items", UNLOCK_BEFORE, UNLOCK);
     scenario("unlocks in a mind", "unlock_powers,unlock_items", MIND_BEFORE, MIND);
     scenario("multiplayer", "unlock_powers,unlock_items,unlimited_lives,protect_animals", "__psycoop_helpers_loaded = 1", MULTIPLAYER_CHECK);
+
+    /* A leftover level starts once, only with saving off, and stays */
+    scenario("leftover level with saving on", "cut_level_test_cubegravity", CUT_BEFORE, "expect(count('new game') == 0, 'stays out')\n");
+    g_psy_saves_blocked = 1;
+    scenario("leftover level", "cut_level_test_cubegravity", CUT_BEFORE,
+             "expect(count('load TEST_CUBEGRAVITY') == 1 and count('new game') == 1, 'loads once')\n"
+             "expect(Global.saved.Global.bLoadedFromMainMenu == 1, 'loads like a new game')\n"
+             "level = 'TEST' PsyLauncherCutLevel()\n"
+             "expect(count('load TEST_CUBEGRAVITY') == 1, 'stays in target level')\n"
+             "level = 'CABU' PsyLauncherCutLevel() PsyLauncherCutLevel()\n"
+             "expect(count('load TEST_CUBEGRAVITY') == 2, 'redirects a later story load once')\n");
+    scenario("leftover level is there", "cut_level_test_cubegravity,unlimited_lives", "function GetCurrentLevelName() return 'TEST' end",
+             "expect(raz.stats.dartLives == 5, 'the options still work')\n");
+    g_psy_saves_blocked = 0;
 
     if (g_failures) {
         printf("%d failed\n", g_failures);

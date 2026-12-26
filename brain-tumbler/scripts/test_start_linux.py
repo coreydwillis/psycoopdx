@@ -40,8 +40,11 @@ steps = sys.argv[3:]
 
 def press():
     window = next(iter(Gtk.Window.list_toplevels()), None)
+    if window and steps[0].startswith("tab "):
+        window._show_settings(int(steps.pop(0)[4:]))
+        return True
     button = window and find(window, steps[0])
-    if not button or not button.get_mapped():
+    if not button or not button.get_mapped() or not button.is_sensitive():
         return True
     button.emit("clicked")
     steps.pop(0)
@@ -96,6 +99,18 @@ def main() -> None:
         check(any(line.startswith("setting PSY_TWEAKS=") and "fix" in line for line in lines),
               "Single Player has the bug fixes on", lines)
 
+        check("save written" in lines, "Single Player can save", lines)
+
+        # A leftover level, with empty files in place of converted ones
+        packs = game / "WorkResource" / "PCLevelPackFiles"
+        packs.mkdir(parents=True)
+        for name in ("common.ppf", "ACTIONLAND.ppf", "ACTIONLAND.apf"):
+            (packs / name).write_bytes(b"x")
+        (packs / "brain-tumbler-cut-content.txt").write_bytes(SOURCE.with_name("cut-content.txt").read_text().encode())
+        lines = play(game, env, "tab 7", "Play Level")
+        check(any(line.startswith("setting PSY_TWEAKS=cut_level_actionland,") for line in lines), "Play Level starts the level", lines)
+        check("save kept out" in lines, "A leftover level can't save", lines)
+
         lines = play(game, env, "bt-card-multi")
         libraries = [line for line in lines if line.startswith("library ")]
         check(any("libbraintumbler.so" in line for line in libraries), "Multiplayer loads the mod", lines)
@@ -115,6 +130,7 @@ def main() -> None:
 
         lines = play(game, env, "bt-card-single")
         check(not any("libbraintumbler.so" in line for line in lines), "Single Player works after Multiplayer", lines)
+        check(not any("cut_level" in line for line in lines), "Single Player goes back to the story", lines)
         configs = list(home.rglob("config.json"))
         check(bool(configs) and all(json.loads(p.read_text(encoding="utf-8")) for p in configs),
               "The settings are saved", [str(p) for p in configs])

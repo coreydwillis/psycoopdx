@@ -81,6 +81,7 @@ from ..core.updater import (  # noqa: E402
     is_flatpak,
     wants_test_versions,
 )
+from .cut_content_page import CutContentPage  # noqa: E402
 from .hosting_page import HostingPage  # noqa: E402
 from .rows import make_combo_row as _make_combo_row  # noqa: E402
 
@@ -1016,6 +1017,17 @@ class PsychonautsWindow(Adw.ApplicationWindow):
         )
         self._add_tab(self.hosting_page, "hosting", "Hosting", "network-server-symbolic")
 
+        # =====================================================================
+        # TAB 8: Cut Content
+        # =====================================================================
+        self.cut_content_page = CutContentPage(
+            game_dir=lambda: self.cfg.get("game_dir", ""),
+            game_running=lambda: bool(self._game_status),
+            play=self._play_cut_level,
+            notify=lambda text: self.toast_overlay.add_toast(Adw.Toast.new(text)),
+        )
+        self._add_tab(self.cut_content_page, "cut-content", "Cut Content", "media-optical-symbolic")
+
         self._populate_ui()
         self.connect("realize", self._on_realize)
         self._check_updates_async(manual=False)
@@ -1117,6 +1129,8 @@ class PsychonautsWindow(Adw.ApplicationWindow):
             self.view_stack.set_visible_child_name(row.get_name())
             if row.get_name() == "hosting":
                 self._reload_hosting()
+            elif row.get_name() == "cut-content":
+                self.cut_content_page.reload()
 
     def _on_search_changed(self, text: str) -> None:
         q = (text or "").strip().lower()
@@ -1130,6 +1144,7 @@ class PsychonautsWindow(Adw.ApplicationWindow):
             (4, ("fix", "bug", "raz", "boyd", "fred", "butcher", "cleaver", "openal", "gamescope", "wayland")),
             (5, ("launch", "engine", "recomp", "gog", "folder", "args", "reset")),
             (6, ("hosting", "multiplayer", "room", "password", "import", "export", "json", "server", "rules")),
+            (7, ("cut content", "ps2", "disc", "iso", "level", "unused")),
         )
         for tab_idx, words in keywords:
             if any(w in q or q in w for w in words):
@@ -1405,6 +1420,9 @@ class PsychonautsWindow(Adw.ApplicationWindow):
 
     def _start_from_home(self, multiplayer_mode: bool, start) -> None:
         """Shows on the pressed button that the game is starting, and locks both until it closes or fails to start."""
+        if self.cut_content_page.changing_files:
+            self.toast_overlay.add_toast(Adw.Toast.new("Wait for the level files to finish updating."))
+            return
         status = "Opening the multiplayer menu…" if multiplayer_mode else "Starting Psychonauts…"
         self._set_game_state(multiplayer_mode, "Starting…", status, spin=True)
 
@@ -1690,6 +1708,7 @@ class PsychonautsWindow(Adw.ApplicationWindow):
             ("<Control>5", lambda: self._show_tab(4)),
             ("<Control>6", lambda: self._show_tab(5)),
             ("<Control>7", lambda: self._show_tab(6)),
+            ("<Control>8", lambda: self._show_tab(7)),
             ("<Control>Tab", lambda: self._next_tab(1)),
             ("<Control><Shift>ISO_Left_Tab", lambda: self._next_tab(-1)),
         ):
@@ -2382,14 +2401,21 @@ class PsychonautsWindow(Adw.ApplicationWindow):
         folder.mkdir(parents=True, exist_ok=True)
         Gtk.FileLauncher.new(Gio.File.new_for_path(str(folder))).launch(self, None, None, None)
 
-    def _on_play(self):
-        """Starts single player. Returns its process, or None if it didn't start."""
+    def _play_cut_level(self, name: str) -> None:
+        if not self.home_cards.get_sensitive():
+            self.toast_overlay.add_toast(Adw.Toast.new("Close Psychonauts first."))
+            return
+        self._start_from_home(False, lambda: self._on_play(name))
+
+    def _on_play(self, cut_level: str = ""):
+        """Starts single player, in a leftover level if there's one. Returns its process, or None if it didn't start."""
         self._save_from_ui()
         self._save_launcher_opts()
         self._save_controls_and_fixes()
         self._save_enhanced_graphics()
         self._save_gameplay()
-        if recomp.EngineMode.parse(self.cfg.get("engine_mode")) == recomp.EngineMode.RECOMP:
+        # The converted levels are in the original game's folder, so it plays them
+        if not cut_level and recomp.EngineMode.parse(self.cfg.get("engine_mode")) == recomp.EngineMode.RECOMP:
             src = self.cfg.get("recomp_source", "")
             if not src:
                 self.toast_overlay.add_toast(Adw.Toast.new("Choose a Windows Psychonauts folder or GOG offline installer first."))
@@ -2459,6 +2485,7 @@ class PsychonautsWindow(Adw.ApplicationWindow):
                 controls=self.controls,
                 enhanced_graphics=self.enhanced_graphics,
                 gameplay=self.gameplay,
+                cut_level=cut_level,
             )
             self._start_profile_watcher(proc)
             self.toast_overlay.add_toast(Adw.Toast.new("Launching Psychonauts…"))

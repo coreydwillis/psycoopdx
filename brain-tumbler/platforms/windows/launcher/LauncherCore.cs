@@ -763,6 +763,24 @@ namespace BrainTumbler
             catch (Exception) { return false; }
         }
 
+        // Takes the leftover level out of the game's settings file
+        public static void ForgetCutLevel(string gameDir)
+        {
+            var ini = Path.Combine(gameDir, "psygraphics.ini");
+            string original;
+            try { original = File.ReadAllText(ini); }
+            catch (FileNotFoundException) { return; }
+            var cleaned = Regex.Replace(original, "cut_level_[a-z0-9_]+,?", "");
+            if (cleaned == original) return;
+            var temp = ini + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
+            {
+                File.WriteAllText(temp, cleaned, new UTF8Encoding(false));
+                File.Replace(temp, ini, null);
+            }
+            finally { File.Delete(temp); }
+        }
+
         public static string FindBundledXInputProxy()
         {
             var baseDir = AppDomain.CurrentDomain.BaseDirectory;
@@ -1482,7 +1500,8 @@ namespace BrainTumbler
             EnhancedGraphicsData enh,
             GameplayData gameplay,
             string gameDir,
-            string extraArgs)
+            string extraArgs,
+            string cutLevel = "")
         {
             bool valid;
             int total;
@@ -1490,6 +1509,13 @@ namespace BrainTumbler
             SaveAll(settings, fixes, controls, enh, gameplay, gameDir, extraArgs, false, out valid, out total, out names);
             if (!valid)
                 throw new InvalidOperationException("Choose your Psychonauts install folder first.");
+            var tweaks = gameplay.TweakList(fixes);
+            if (cutLevel != "")
+            {
+                tweaks = ("cut_level_" + cutLevel + "," + tweaks).TrimEnd(',');
+                if (!SyncD3D9Proxy(gameDir, enh, !controls.AutoLevelCameraPitch, tweaks))
+                    throw new InvalidOperationException("This level needs " + ProductInfo.Name + "'s graphics library, and it couldn't be put in the game folder. Another mod's d3d9.dll may be there.");
+            }
 
             var exe = Path.Combine(gameDir, "Psychonauts.exe");
             var psi = new ProcessStartInfo
@@ -1506,7 +1532,6 @@ namespace BrainTumbler
             if (compat.Count > 0)
                 psi.EnvironmentVariables["__COMPAT_LAYER"] = string.Join(" ", compat);
 
-            var tweaks = gameplay.TweakList(fixes);
             if (!enh.IsDefault || !controls.AutoLevelCameraPitch || tweaks != "")
             {
                 foreach (var kv in enh.BuildEnvVars())

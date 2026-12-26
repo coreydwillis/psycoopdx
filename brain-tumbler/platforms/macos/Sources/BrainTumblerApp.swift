@@ -13,6 +13,7 @@ enum LauncherTab: String, CaseIterable, Identifiable {
     case fixes = "Fixes"
     case launch = "Launch"
     case hosting = "Hosting"
+    case cutContent = "Cut Content"
 
     var id: String { rawValue }
 
@@ -25,6 +26,7 @@ enum LauncherTab: String, CaseIterable, Identifiable {
         case .fixes: return "wrench.and.screwdriver"
         case .launch: return "play.circle"
         case .hosting: return "person.3"
+        case .cutContent: return "opticaldisc"
         }
     }
 
@@ -37,6 +39,7 @@ enum LauncherTab: String, CaseIterable, Identifiable {
         case .fixes: return "5"
         case .launch: return "6"
         case .hosting: return "7"
+        case .cutContent: return "8"
         }
     }
 }
@@ -1480,7 +1483,8 @@ enum MacLauncherCore {
         controls: ControlSettingsData,
         enhancedGraphics: EnhancedGraphicsData,
         gameplay: GameplayData,
-        extraArgs: String
+        extraArgs: String,
+        cutLevel: String = ""
     ) throws -> pid_t {
         _ = try saveAll(
             settings: settings,
@@ -1516,7 +1520,8 @@ enum MacLauncherCore {
             env["SteamNoOverlayUIDrawing"] = "1"
             env.removeValue(forKey: "DYLD_INSERT_LIBRARIES")
         }
-        let tweaks = gameplay.tweakList(fixes: fixes)
+        let tweaks = ((cutLevel.isEmpty ? [] : ["cut_level_\(cutLevel)"]) + [gameplay.tweakList(fixes: fixes)])
+            .filter { !$0.isEmpty }.joined(separator: ",")
         let needsNativeHook = !enhancedGraphics.isDefault || !controls.auto_level_camera_pitch || !tweaks.isEmpty
         if needsNativeHook,
            let dylibURL = Bundle.main.resourceURL?.appendingPathComponent("libpsygraphics.dylib"),
@@ -1535,6 +1540,12 @@ enum MacLauncherCore {
             } else {
                 env["DYLD_INSERT_LIBRARIES"] = dylibURL.path
             }
+        } else if !cutLevel.isEmpty {
+            throw NSError(
+                domain: "BrainTumbler",
+                code: 2,
+                userInfo: [NSLocalizedDescriptionKey: "The graphics library is missing. Install Brain Tumbler again to put it back."]
+            )
         }
 
         var gameArgs = ["-width", "\(settings.screen_width)", "-height", "\(settings.screen_height)"]
@@ -1889,6 +1900,7 @@ private struct SettingSearchItem: Identifiable {
         .init(title: "Bug Fixes & Workarounds", tab: .fixes, keywords: "fixes raz boyd fred butcher cleaver retina steam overlay"),
         .init(title: "Runtime Engine (Native / Apple Silicon)", tab: .launch, keywords: "engine recomp metal arm64 gog installer windows launch arguments folder reset"),
         .init(title: "Hosting a Multiplayer Game", tab: .hosting, keywords: "hosting multiplayer room password port rules import export json"),
+        .init(title: "Levels From the PS2 Disc", tab: .cutContent, keywords: "cut content unused leftover level ps2 disc image iso"),
     ]
 }
 
@@ -1932,6 +1944,7 @@ struct ContentView: View {
     @State private var testVersions = MacLauncherCore.testVersions
     @State private var updateError: String?
     @State private var gameState: HomeGameState?
+    @State private var changingCutLevels = false
     @State private var gameWatchTimer: Timer?
     @State private var isUpdating = false
     @State private var onlinePlayers: Int?
@@ -2173,6 +2186,10 @@ struct ContentView: View {
     /// Shows on the pressed button that the game is starting, and locks both until it closes or fails to start.
     /// `start` returns false if it already showed why the game can't start.
     private func startFromHome(multiplayerMode: Bool, start: @escaping () -> Bool) {
+        guard !changingCutLevels else {
+            showToast("Wait for the level files to finish updating.")
+            return
+        }
         gameState = HomeGameState(
             multiplayer: multiplayerMode, playing: false,
             status: multiplayerMode ? "Opening the multiplayer menu…" : "Starting Psychonauts…"
@@ -2354,6 +2371,7 @@ struct ContentView: View {
                 .buttonStyle(.plain)
                 .keyboardShortcut(tab.shortcut, modifiers: .command)
                 .accessibilityAddTraits(activeTab == tab ? .isSelected : [])
+                .accessibilityIdentifier("\(tab.rawValue) tab")
             }
             Spacer(minLength: 0)
         }
@@ -2400,6 +2418,10 @@ struct ContentView: View {
                     start: { launchFromHome(multiplayerMode: true, host: true) },
                     notify: { showToast($0) }
                 )
+            case .cutContent:
+                CutContentSections(gameDir: gameDir, changingFiles: $changingCutLevels,
+                                   gameRunning: { gameState != nil || GameProcess.isRunning() },
+                                   play: playCutLevel, notify: { showToast($0) })
             }
         }
         .formStyle(.grouped)
@@ -3412,9 +3434,23 @@ struct ContentView: View {
         return true
     }
 
+    private func playCutLevel(_ name: String) {
+        guard gameState == nil, !GameProcess.isRunning() else {
+            showToast("Close Psychonauts first.")
+            return
+        }
+        startFromHome(multiplayerMode: false) {
+            multiplayer = false
+            saveImmediate()
+            return play(cutLevel: name)
+        }
+    }
+
+    /// Starts single player, in a leftover level if there's one
     @discardableResult
-    private func play() -> Bool {
-        if engineKind == .recomp {
+    private func play(cutLevel: String = "") -> Bool {
+        // The converted levels are in the original game, so it plays them
+        if engineKind == .recomp && cutLevel.isEmpty {
             let trimmed = windowsGameDir.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !trimmed.isEmpty else {
                 showToast("Choose your Windows Steam/GOG Psychonauts folder first.")
@@ -3487,7 +3523,8 @@ struct ContentView: View {
                 controls: controls,
                 enhancedGraphics: enhancedGraphics,
                 gameplay: gameplay,
-                extraArgs: extraArgs
+                extraArgs: extraArgs,
+                cutLevel: cutLevel
             )
             showToast("Launching Psychonauts…")
             startProfileWatcher(pid: pid)

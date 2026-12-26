@@ -129,6 +129,7 @@
         "cmake --build build-linux32 --parallel",
         "mkdir -p brain-tumbler/brain_tumbler/native",
         "$CC -shared -fPIC -O2 -o brain-tumbler/brain_tumbler/native/libpsygraphics.so brain-tumbler/native/linux/psygraphics.c -ldl -lm",
+        "g++ -std=c++17 -O2 -o brain-tumbler/brain_tumbler/native/cut-levels brain-tumbler/native/levels/cut-levels.cpp",
         "cp -R build-sdl12-compat brain-tumbler/",
         "cd brain-tumbler && sh packaging/install-app.sh /app"
       ],

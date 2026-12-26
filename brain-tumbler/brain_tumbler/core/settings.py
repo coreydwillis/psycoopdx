@@ -436,6 +436,7 @@ def launch_psychonauts(
     controls: ControlSettings | None = None,
     enhanced_graphics: EnhancedGraphicsSettings | None = None,
     gameplay: GameplaySettings | None = None,
+    cut_level: str = "",
 ) -> subprocess.Popen:
     game_dir = Path(game_dir)
     os_name = current_os()
@@ -453,6 +454,11 @@ def launch_psychonauts(
         gameplay if gameplay is not None else load_gameplay_settings(cfg),
         active_fixes,
     )
+    saved_tweaks = tweaks
+    if cut_level:
+        if os_name == "macos":
+            raise RuntimeError("Use the native macOS launcher to play cut levels.")
+        tweaks = f"cut_level_{cut_level},{tweaks}".rstrip(",")
 
     # Apply universal profile .ini modernization fixes & control bindings before launching
     apply_profile_fixes(
@@ -482,9 +488,12 @@ def launch_psychonauts(
         for k in os_env_unset:
             env.pop(k, None)
         env.update(os_env_set)
-        if sync_windows_d3d9_proxy(game_dir, active_gfx, tweaks):
+        # Only the game process gets the temporary level. Never persist it in the INI.
+        if sync_windows_d3d9_proxy(game_dir, active_gfx, saved_tweaks, require_proxy=bool(cut_level)):
             env.update(build_graphics_env_vars(active_gfx))
             env["PSY_TWEAKS"] = tweaks
+        elif cut_level:
+            raise RuntimeError("The graphics library could not be installed, so the level can't start.")
         proc = subprocess.Popen(
             cmd,
             cwd=str(game_dir),
@@ -596,6 +605,8 @@ def launch_psychonauts(
             fix_wayland_textinput=using_wayland,
             tweaks=tweaks,
         )
+        if cut_level and not gfx_env:
+            raise RuntimeError("the graphics library is missing, so the level can't start")
         if gfx_env:
             if enable_gs and "--" in raw_cmd:
                 # Apply LD_PRELOAD only to the 32-bit game command after gamescope's "--"

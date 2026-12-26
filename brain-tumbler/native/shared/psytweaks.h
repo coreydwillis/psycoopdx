@@ -23,6 +23,9 @@ typedef struct PsyLua {
 /* ",name,name," or empty when every tweak is off. */
 static char g_psy_tweaks[512] = "";
 
+/* Set by a library once the game can't write saves. A leftover level doesn't start without it. */
+static int g_psy_saves_blocked = 0;
+
 /* Copies a "name,name" list. Only lowercase letters, digits, '_' and ',' are kept, so the
  * value can't close the Lua string that it is placed in. */
 static void psytweaks_configure(const char *list) {
@@ -48,6 +51,11 @@ static int psytweaks_enabled(void) {
     return g_psy_tweaks[0] != '\0';
 }
 
+/* True when the list has a leftover level to start. */
+static int psytweaks_cut_level(void) {
+    return strstr(g_psy_tweaks, ",cut_level_") != NULL;
+}
+
 /* Returns 1 after running the tick, 0 when there was nothing to do yet, and -1 when the
  * script did not load. */
 static int psytweaks_run(const PsyLua *lua, void *L) {
@@ -63,10 +71,11 @@ static int psytweaks_run(const PsyLua *lua, void *L) {
     if (!ready) return 0;
 
     if (!loaded) {
-        char set[sizeof(g_psy_tweaks) + 32];
+        char set[sizeof(g_psy_tweaks) + 64];
         strcpy(set, "PsyLauncherTweaks = \"");
         strcat(set, g_psy_tweaks);
         strcat(set, "\"");
+        if (g_psy_saves_blocked) strcat(set, " PsyLauncherSavesBlocked = 1");
         rc = lua->dostring(L, set);
         if (rc == 0) rc = lua->dostring(L, PSY_TWEAKS_LUA);
     }

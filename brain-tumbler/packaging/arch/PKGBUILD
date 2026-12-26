@@ -42,6 +42,7 @@ package() {
     find "${pkgdir}/usr/share/brain-tumbler" -type d -name "__pycache__" -exec rm -rf {} +
     find "${pkgdir}/usr/share/brain-tumbler" -type f -name "*.py[co]" -delete
     chmod 0755 "${pkgdir}/usr/share/brain-tumbler/brain-tumbler"
+    sh "${src_root}/scripts/build_cut_levels.sh" "${pkgdir}/usr/share/brain-tumbler/brain_tumbler/native/cut-levels"
     ln -s ../share/brain-tumbler/brain-tumbler "${pkgdir}/usr/bin/brain-tumbler"
 
     if [ -f "${src_root}/build-sdl12-compat/libSDL-1.2.so.0" ]; then

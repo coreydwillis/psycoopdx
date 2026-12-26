@@ -18,6 +18,7 @@
 #include <time.h>
 #include "../shared/psysymbols.h"
 #include "../shared/psytweaks.h"
+#include "../shared/psysaves.h"
 
 #define SDL_GL_MULTISAMPLESAMPLES_ATTR 14
 #define GL_TEXTURE_FILTER_CONTROL_ENUM 0x8500u
@@ -232,6 +233,7 @@ static void parse_env_config(void) {
     const char *v;
 
     psytweaks_configure(getenv("PSY_TWEAKS"));
+    g_psy_saves_blocked = psysaves_blocked();
 
     v = getenv("PSY_GFX_LOD");
     if (v) {

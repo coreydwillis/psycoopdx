@@ -31,6 +31,7 @@
 #include <time.h>
 #include "../shared/psysymbols.h"
 #include "../shared/psytweaks.h"
+#include "../shared/psysaves.h"
 
 #ifndef GL_TEXTURE_MAX_ANISOTROPY_EXT
 #define GL_TEXTURE_MAX_ANISOTROPY_EXT 0x84FE
@@ -993,6 +994,7 @@ static void psygraphics_init(void) {
     if (v && *v) g_cam_no_auto_level = (atoi(v) != 0) ? 1 : 0;
 
     psytweaks_configure(getenv("PSY_TWEAKS"));
+    g_psy_saves_blocked = psysaves_blocked();
 
     sym_gGameApp = (void **)dlsym(RTLD_DEFAULT, "gGameApp");
     if (!sym_gGameApp && psytweaks_enabled()) sym_gGameApp = (void **)psy_find_symbol("gGameApp");
@@ -1141,3 +1143,9 @@ static CGLError psy_CGLFlushDrawable(CGLContextObj ctx) {
 
 DYLD_INTERPOSE(psy_dlsym, dlsym)
 DYLD_INTERPOSE(psy_CGLFlushDrawable, CGLFlushDrawable)
+DYLD_INTERPOSE(psysaves_fopen, fopen)
+DYLD_INTERPOSE(psysaves_open, open)
+DYLD_INTERPOSE(psysaves_creat, creat)
+DYLD_INTERPOSE(psysaves_unlink, unlink)
+DYLD_INTERPOSE(psysaves_remove, remove)
+DYLD_INTERPOSE(psysaves_rename, rename)

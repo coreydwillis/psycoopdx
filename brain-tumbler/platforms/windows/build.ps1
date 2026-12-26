@@ -116,6 +116,11 @@ if ($vcvars) {
         throw "Failed to compile xinput1_3.dll (exit $LASTEXITCODE)"
     }
     Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $nativeOutDir "xinput1_3.lib"), (Join-Path $nativeOutDir "xinput1_3.exp")
+
+    Write-Host "== Building cut-levels.exe"
+    $levelsSrc = (Resolve-Path "..\..\native\levels\cut-levels.cpp").Path
+    cmd.exe /c "`"$vcvars`" >nul && cl /nologo /std:c++17 /utf-8 /O2 /MT /EHsc /W4 /WX `"$levelsSrc`" /Fo:`"$objDir\cut-levels.obj`" /Fe:`"$nativeOutDir\cut-levels.exe`""
+    if ($LASTEXITCODE -ne 0) { throw "Failed to compile cut-levels.exe (exit $LASTEXITCODE)" }
 } else {
     throw "MSVC x86 toolset not found; required to build psygraphics_d3d9.dll and xinput1_3.dll."
 }

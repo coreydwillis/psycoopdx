@@ -38,7 +38,7 @@ Set the game folder with `--game` or `PSYCHONAUTS_DIR`. The `functions` command 
 | `WorkResource/Sounds/*.icb`, `*.isb` | Sound cue names, and the sounds themselves |
 | `WorkResource/Localization/<Language>/*.lub` | Compiled Lua tables with the text of each spoken line |
 
-All numbers are little-endian.
+All numbers are little-endian. For the PS2 disc, see [Cut Content](cut-content.md#the-disc).
 
 ## `.pkg` Package
 

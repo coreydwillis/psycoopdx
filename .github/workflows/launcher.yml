@@ -60,6 +60,10 @@ jobs:
       - name: Build Windows Fluent launcher and Setup installer
         shell: pwsh
         run: ./platforms/windows/build.ps1
+      - name: Test the built converter for leftover levels
+        run: python -m unittest -v tests.test_cut_levels
+        env:
+          CUT_LEVELS: platforms/windows/out/obj/stage/native/cut-levels.exe
       - name: Check the controller proxy
         shell: pwsh
         run: ./scripts/test_xinput_proxy.ps1
@@ -107,7 +111,7 @@ jobs:
           $before = (Get-Item (Join-Path $testDir "BrainTumbler.exe")).LastWriteTimeUtc
           $p = Start-Process $setup -ArgumentList "/install", "/silent", "/nodesktop", "/nostartmenu", "/dir=$testDir" -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "Silent install failed (exit $($p.ExitCode))" }
-          foreach ($req in "BrainTumbler.exe", "BrainTumbler_Setup.exe", "native\psygraphics_d3d9.dll", "native\xinput1_3.dll", "multiplayer\BrainTumblerMultiplayer.exe", "multiplayer\dinput8.dll", "multiplayer\brain_tumbler_relay.exe") {
+          foreach ($req in "BrainTumbler.exe", "BrainTumbler_Setup.exe", "native\psygraphics_d3d9.dll", "native\xinput1_3.dll", "native\cut-levels.exe", "multiplayer\BrainTumblerMultiplayer.exe", "multiplayer\dinput8.dll", "multiplayer\brain_tumbler_relay.exe") {
             if (-not (Test-Path (Join-Path $testDir $req))) { throw "Missing installed file: $req" }
           }
           if (Test-Path $dropped) { throw "The update left an old file behind" }
@@ -177,6 +181,8 @@ jobs:
         run: brew install innoextract unar dylibbundler
       - name: Build native SwiftUI frontend
         run: ./platforms/macos/build.sh
+      - name: Test the built converter for leftover levels
+        run: CUT_LEVELS="platforms/macos/out/Brain Tumbler.app/Contents/Helpers/cut-levels" python3 -m unittest -v tests.test_cut_levels
       - name: Check that the game's functions can be found by name
         run: |
           clang -Wall -Wextra -o "$RUNNER_TEMP/test_symbols" tests/native/test_symbols.c
@@ -202,8 +208,8 @@ jobs:
           app="platforms/macos/out/Brain Tumbler.app/Contents/MacOS/BrainTumbler"
           for look in light dark; do
             /usr/bin/perl -e 'alarm 60; exec @ARGV' "$app" --snapshot "captures/$look" "--$look"
-            for tab in home display graphics controls gameplay fixes launch hosting; do test -s "captures/$look/macos-$tab.png"; done
-            if [ "$(shasum captures/$look/*.png | cut -d' ' -f1 | sort -u | wc -l)" -ne 8 ]; then exit 1; fi
+            for tab in home display graphics controls gameplay fixes launch hosting cutContent; do test -s "captures/$look/macos-$tab.png"; done
+            if [ "$(shasum captures/$look/*.png | cut -d' ' -f1 | sort -u | wc -l)" -ne 9 ]; then exit 1; fi
             swift tests/native/read_picture.swift "captures/$look/macos-home.png" | tee "$RUNNER_TEMP/home.txt"
             grep -qi "5 players online" "$RUNNER_TEMP/home.txt" || { echo "FAILED: The front page shows 5 players online ($look)"; exit 1; }
           done

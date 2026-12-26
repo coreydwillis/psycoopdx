@@ -23,6 +23,13 @@ cat > "$game/Contents/Info.plist" <<PLIST
 PLIST
 mkdir -p "$game/Contents/$1"
 [ -z "${2:-}" ] || : > "$game/Contents/$1/$2"
+# A leftover level, with empty files in place of converted ones
+packs="$game/Contents/WorkResource/PCLevelPackFiles"
+if [ "$1" = WorkResource ]; then
+    mkdir -p "$packs"
+    for name in common.ppf ACTIONLAND.ppf ACTIONLAND.apf; do printf x > "$packs/$name"; done
+    cp "$(dirname "$source")/cut-content.txt" "$packs/brain-tumbler-cut-content.txt"
+fi
 codesign --force --sign - "$game"
 }
 make_game WorkResource
@@ -88,8 +95,13 @@ has "folder .*/Psychonauts.app/Contents$" "Single Player starts in the game's da
 has "library .*libpsygraphics.dylib" "Single Player loads the graphics library"
 hasnt "library .*libbraintumbler.dylib" "Single Player leaves multiplayer out"
 has "setting PSY_TWEAKS=.*fix" "Single Player has the bug fixes on"
+has "save written" "Single Player can save"
 report="$support/Psychonauts/psygraphics.log"
 has "lua=1" "The bug fixes find the game's functions"
+
+press "Host a Game" "Cut Content tab" "Play Level"
+has "setting PSY_TWEAKS=cut_level_actionland," "Play Level starts the level"
+has "save kept out" "A leftover level can't save"
 
 press "Multiplayer"
 has "folder .*/Psychonauts.app/Contents$" "Multiplayer starts in the game's data folder"
@@ -113,6 +125,7 @@ pkill -f "$app/Contents/Helpers/BrainTumblerMultiplayer.app" || true
 
 press "Single Player"
 hasnt "library .*libbraintumbler.dylib" "Single Player works after Multiplayer"
+hasnt "cut_level" "Single Player goes back to the story"
 
 # A dedicated server starts from the command line
 start_server() {

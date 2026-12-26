@@ -49,6 +49,7 @@ The opening movie plays inside step 1 and draws its own frames. Those only run `
 | Hosting rules, worlds and modes | `src/ui/menu_rules.h`, then [the list for the launcher](#hosting-options) |
 | What players read about a mode's rules | `src/ui/game_rules.h`. Change its lines when you change how a mode plays |
 | Hosting setup files | `src/ui/hosting_file.h`, and `Hosting` in each launcher |
+| [Leftover levels](cut-content.md) | `brain-tumbler/native/levels/cut-levels.cpp`, and `CutContent` in each launcher |
 | The launcher (single player settings, graphics and fixes) | `brain-tumbler/`, with its own [development guide](../brain-tumbler/docs/development.md) |
 
 The starters are separate programs that must do the same things (there are no launcher windows any more, see [Launcher to Game](launcher-to-game.md)):

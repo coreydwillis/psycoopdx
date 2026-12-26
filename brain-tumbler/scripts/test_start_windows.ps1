@@ -76,6 +76,17 @@ Assert ($lines -contains $graphics) "Single Player loads the graphics library" $
 Assert ($lines -notcontains $mod) "Single Player leaves multiplayer out" $lines
 Assert ([bool]($lines -like "setting PSY_TWEAKS=*fix*")) "Single Player has the bug fixes on" $lines
 
+# A leftover level, with empty files in place of converted ones. The stand-in game has no save function to
+# turn off, so only the real game shows that part.
+$packs = Join-Path $game "WorkResource\PCLevelPackFiles"
+$null = New-Item -ItemType Directory -Force $packs
+$null = "common.ppf", "ACTIONLAND.ppf", "ACTIONLAND.apf" | ForEach-Object { [IO.File]::WriteAllText((Join-Path $packs $_), "x") }
+$manifest = [IO.File]::ReadAllText((Join-Path $root "tests\native\cut-content.txt")).Replace("`r`n", "`n")
+[IO.File]::WriteAllText((Join-Path $packs "brain-tumbler-cut-content.txt"), $manifest)
+$lines = Start-Game "Settings", "Cut Content", "Play Level"
+Assert ([bool]($lines -like "setting PSY_TWEAKS=cut_level_actionland,*")) "Play Level starts the level" $lines
+Assert ($lines -contains $graphics) "Play Level loads the graphics library" $lines
+
 $lines = Start-Game "Multiplayer"
 Assert ($lines -contains $mod) "Multiplayer loads the mod" $lines
 Assert ($lines -contains $graphics) "Multiplayer loads the graphics library" $lines
@@ -95,6 +106,7 @@ Assert (-not (Select-String -Path $setup -SimpleMatch '"password"')) "The hostin
 $lines = Start-Game "Single Player"
 # GitHub sets BRAIN_TUMBLER_VERSION for the build itself
 Assert (-not ($lines -like "setting BRAIN_TUMBLER_*" -notlike "*BRAIN_TUMBLER_VERSION=*")) "Single Player works after Multiplayer, with the mod off" $lines
+Assert (-not ($lines -like "*cut_level*") -and -not (Select-String -Path (Join-Path $game "psygraphics.ini") -SimpleMatch "cut_level")) "Single Player goes back to the story" $lines
 
 # A dedicated server starts from the command line
 Remove-Item $report -ErrorAction SilentlyContinue

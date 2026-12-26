@@ -671,6 +671,62 @@
           "SetOnlinePlayers"
         ]
       ]
+    },
+    "cut content": {
+      "linux": [
+        [
+          "brain_tumbler/ui/cut_content_page.py",
+          "PS2 Disc Image"
+        ],
+        [
+          "brain_tumbler/ui/cut_content_page.py",
+          "Play Level"
+        ],
+        [
+          "brain_tumbler/ui/cut_content_page.py",
+          "Remove Levels"
+        ],
+        [
+          "brain_tumbler/ui/window.py",
+          "\"Cut Content\""
+        ]
+      ],
+      "macos": [
+        [
+          "platforms/macos/Sources/CutContentTab.swift",
+          "PS2 Disc Image"
+        ],
+        [
+          "platforms/macos/Sources/CutContentTab.swift",
+          "Play Level"
+        ],
+        [
+          "platforms/macos/Sources/CutContentTab.swift",
+          "Remove Levels"
+        ],
+        [
+          "platforms/macos/Sources/BrainTumblerApp.swift",
+          "\"Cut Content\""
+        ]
+      ],
+      "windows": [
+        [
+          "platforms/windows/launcher/LauncherForm.CutContent.cs",
+          "PS2 Disc Image"
+        ],
+        [
+          "platforms/windows/launcher/LauncherForm.CutContent.cs",
+          "Play Level"
+        ],
+        [
+          "platforms/windows/launcher/LauncherForm.CutContent.cs",
+          "Remove Levels"
+        ],
+        [
+          "platforms/windows/launcher/LauncherForm.cs",
+          "\"Cut Content\""
+        ]
+      ]
     }
   }
 }
