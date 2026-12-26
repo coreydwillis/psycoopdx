@@ -220,10 +220,12 @@ public:
         if (role_ == NetworkRole::Host && gamemode_ == "coop" && !gamemode.empty() &&
             gamemode != "coop" && !coop_save_slot_.empty()) {
             save_coop_progress(nullptr, true);
-            coop_save_slot_.clear();
-            story_save_ours_ = false;
-            story_saved_at_ = 0;
-            loaded_from_save_ = false;
+            if (last_story_save_ == StorySave::Saved || last_story_save_ == StorySave::NotStarted) {
+                coop_save_slot_.clear();
+                story_save_ours_ = false;
+                story_saved_at_ = 0;
+                loaded_from_save_ = false;
+            }
         }
         gamemode_ = gamemode.empty() ? "coop" : gamemode;
         if (role_ == NetworkRole::Host) {

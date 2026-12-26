@@ -30,7 +30,7 @@ Versions marked **Pre-release** on the [downloads page]({{ site.releases_url }})
 ## Multiplayer
 
 - **Play the story together.** Start from the beginning or resume a saved story. Everyone follows the host between areas and shares PSI powers, ranks and collectibles.
-- **Split up.** One player can be in the Milkman Conspiracy while another is in Black Velvetopia.
+- **Split up in Free-Roam.** In Free-Roam Hangout, one player can be in the Milkman Conspiracy while another is in Black Velvetopia.
 - **Choose from 100 characters.** Raz, the campers, the teachers, the bosses and more.
 - **Switch to a party mode.** Hide & Seek, Tag, Battle Royale, Floor Is Lava, Boss Rush, races and others.
 - **Mix systems.** Windows, Linux, Steam Deck and Mac players can join the same game.
