@@ -687,12 +687,16 @@ end
 -- PsyLauncherSavesBlocked is set by the launcher's library once the game can't write saves.
 function PsyLauncherCutLevel()
   local first, last, name = strfind(PsyLauncherTweaks or "", ",cut_level_([%w_]+),")
-  if not name or not PsyLauncherSavesBlocked or PsyLauncherCutLoading then
+  if not name or not PsyLauncherSavesBlocked or not Global.levelScript then
     return
   end
   name = strupper(name)
   -- The game only gives the first four letters of a level's name.
-  if not Global.levelScript or strupper(GetCurrentLevelName() or "") == strsub(name, 1, 4) then
+  if strupper(GetCurrentLevelName() or "") == strsub(name, 1, 4) then
+    PsyLauncherCutLoading = nil
+    return
+  end
+  if PsyLauncherCutLoading then
     return
   end
   PsyLauncherCutLoading = 1

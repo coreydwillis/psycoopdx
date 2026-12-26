@@ -277,7 +277,11 @@ int main(void) {
     g_psy_saves_blocked = 1;
     scenario("leftover level", "cut_level_test_cubegravity", CUT_BEFORE,
              "expect(count('load TEST_CUBEGRAVITY') == 1 and count('new game') == 1, 'loads once')\n"
-             "expect(Global.saved.Global.bLoadedFromMainMenu == 1, 'loads like a new game')\n");
+             "expect(Global.saved.Global.bLoadedFromMainMenu == 1, 'loads like a new game')\n"
+             "level = 'TEST' PsyLauncherCutLevel()\n"
+             "expect(count('load TEST_CUBEGRAVITY') == 1, 'stays in target level')\n"
+             "level = 'CABU' PsyLauncherCutLevel() PsyLauncherCutLevel()\n"
+             "expect(count('load TEST_CUBEGRAVITY') == 2, 'redirects a later story load once')\n");
     scenario("leftover level is there", "cut_level_test_cubegravity,unlimited_lives", "function GetCurrentLevelName() return 'TEST' end",
              "expect(raz.stats.dartLives == 5, 'the options still work')\n");
     g_psy_saves_blocked = 0;

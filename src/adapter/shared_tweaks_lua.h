@@ -599,11 +599,15 @@ end
 end
 function PsyCoopTweakCutLevel()
 local first, last, name = strfind(PsyCoopTweakTweaks or "", ",cut_level_([%w_]+),")
-if not name or not PsyCoopTweakSavesBlocked or PsyCoopTweakCutLoading then
+if not name or not PsyCoopTweakSavesBlocked or not Global.levelScript then
 return
 end
 name = strupper(name)
-if not Global.levelScript or strupper(GetCurrentLevelName() or "") == strsub(name, 1, 4) then
+if strupper(GetCurrentLevelName() or "") == strsub(name, 1, 4) then
+PsyCoopTweakCutLoading = nil
+return
+end
+if PsyCoopTweakCutLoading then
 return
 end
 PsyCoopTweakCutLoading = 1
