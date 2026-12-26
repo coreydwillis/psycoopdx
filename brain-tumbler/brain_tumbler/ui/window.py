@@ -1022,6 +1022,7 @@ class PsychonautsWindow(Adw.ApplicationWindow):
         # =====================================================================
         self.cut_content_page = CutContentPage(
             game_dir=lambda: self.cfg.get("game_dir", ""),
+            game_running=lambda: bool(self._game_status),
             play=self._play_cut_level,
             notify=lambda text: self.toast_overlay.add_toast(Adw.Toast.new(text)),
         )
@@ -1419,6 +1420,9 @@ class PsychonautsWindow(Adw.ApplicationWindow):
 
     def _start_from_home(self, multiplayer_mode: bool, start) -> None:
         """Shows on the pressed button that the game is starting, and locks both until it closes or fails to start."""
+        if self.cut_content_page.changing_files:
+            self.toast_overlay.add_toast(Adw.Toast.new("Wait for the level files to finish updating."))
+            return
         status = "Opening the multiplayer menu…" if multiplayer_mode else "Starting Psychonauts…"
         self._set_game_state(multiplayer_mode, "Starting…", status, spin=True)
 

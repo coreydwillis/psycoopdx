@@ -1515,6 +1515,11 @@ namespace BrainTumbler
         void StartGame(bool multiplayerMode, Func<bool> start)
         {
             if (gameWatch.Enabled) return;
+            if (changingCutLevels)
+            {
+                MessageDialog.Show(this, "Cut Content", "Wait for the level files to finish updating.", Severity.Info);
+                return;
+            }
             gamePlaying = gameSeen = false;
             gameMultiplayer = multiplayerMode;
             gameStarted = gameLastSeen = DateTime.UtcNow;

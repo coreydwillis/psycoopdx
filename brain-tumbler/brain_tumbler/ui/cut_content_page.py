@@ -19,9 +19,12 @@ DISC_HELP = "An .iso file of your own US copy. It's only read, never changed."
 
 
 class CutContentPage(Adw.PreferencesPage):
-    def __init__(self, *, game_dir: Callable[[], str], play: Callable[[str], None], notify: Callable[[str], None]) -> None:
+    def __init__(self, *, game_dir: Callable[[], str], game_running: Callable[[], bool],
+                 play: Callable[[str], None], notify: Callable[[str], None]) -> None:
         super().__init__()
         self._game_dir = game_dir
+        self._game_running = game_running
+        self.changing_files = False
         self._play = play
         self._notify = notify
         self._levels: list[cut_content.CutLevel] = []
@@ -111,11 +114,19 @@ class CutContentPage(Adw.PreferencesPage):
     def _work(self, task: Callable[[], None], done: str = "", quiet: bool = False) -> None:
         """Runs a task beside the window, then shows the levels that are there."""
         game = self._game_dir()
+        if self._busy:
+            return
+        if not quiet and self._game_running():
+            self.disc_row.set_subtitle(DISC_HELP)
+            self._notify("Close Psychonauts first.")
+            return
+        self.changing_files = not quiet
         self._busy = True
         for button in (self.choose_button, self.play_button, self.remove_button):
             button.set_sensitive(False)
 
         def finish(levels: list[Any], error: str) -> bool:
+            self.changing_files = False
             self._busy = False
             for button in (self.choose_button, self.play_button, self.remove_button):
                 button.set_sensitive(True)

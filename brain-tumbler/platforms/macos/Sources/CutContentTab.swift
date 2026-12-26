@@ -69,6 +69,8 @@ enum CutContent {
 /// The Cut Content tab: convert leftover levels from the player's own disc image, and play them
 struct CutContentSections: View {
     let gameDir: String
+    @Binding var changingFiles: Bool
+    let gameRunning: () -> Bool
     let play: (String) -> Void
     let notify: (String) -> Void
     @State private var levels: [CutLevel] = []
@@ -105,8 +107,9 @@ struct CutContentSections: View {
             Text("The PS2 disc still has 11 test levels and early maps that the PC game doesn't. They're unfinished. "
                 + "Nothing is saved while you play one, so your story stays as it is.")
         }
-        .disabled(busy)
+        .disabled(busy || changingFiles)
         .onAppear { work { _ in } }
+        .onChange(of: changingFiles) { _, active in if !active && !busy { work { _ in } } }
     }
 
     private func row<Buttons: View>(_ title: String, _ detail: String, @ViewBuilder button: () -> Buttons) -> some View {
@@ -133,6 +136,13 @@ struct CutContentSections: View {
 
     /// Runs a task beside the window, then shows the levels that are there. Without a `done` text it's silent.
     private func work(done: String? = nil, _ task: @escaping (String) throws -> Void) {
+        guard !busy, !changingFiles else { return }
+        if done != nil && gameRunning() {
+            status = ""
+            notify("Close Psychonauts first.")
+            return
+        }
+        changingFiles = done != nil
         let game = gameDir
         busy = true
         DispatchQueue.global(qos: .userInitiated).async {
@@ -143,6 +153,7 @@ struct CutContentSections: View {
             let ready = found
             let problem = failure?.localizedDescription
             DispatchQueue.main.async {
+                if done != nil { changingFiles = false }
                 busy = false
                 status = ""
                 levels = ready

@@ -1944,6 +1944,7 @@ struct ContentView: View {
     @State private var testVersions = MacLauncherCore.testVersions
     @State private var updateError: String?
     @State private var gameState: HomeGameState?
+    @State private var changingCutLevels = false
     @State private var gameWatchTimer: Timer?
     @State private var isUpdating = false
     @State private var onlinePlayers: Int?
@@ -2185,6 +2186,10 @@ struct ContentView: View {
     /// Shows on the pressed button that the game is starting, and locks both until it closes or fails to start.
     /// `start` returns false if it already showed why the game can't start.
     private func startFromHome(multiplayerMode: Bool, start: @escaping () -> Bool) {
+        guard !changingCutLevels else {
+            showToast("Wait for the level files to finish updating.")
+            return
+        }
         gameState = HomeGameState(
             multiplayer: multiplayerMode, playing: false,
             status: multiplayerMode ? "Opening the multiplayer menu…" : "Starting Psychonauts…"
@@ -2414,7 +2419,9 @@ struct ContentView: View {
                     notify: { showToast($0) }
                 )
             case .cutContent:
-                CutContentSections(gameDir: gameDir, play: playCutLevel, notify: { showToast($0) })
+                CutContentSections(gameDir: gameDir, changingFiles: $changingCutLevels,
+                                   gameRunning: { gameState != nil || GameProcess.isRunning() },
+                                   play: playCutLevel, notify: { showToast($0) })
             }
         }
         .formStyle(.grouped)

@@ -18,7 +18,7 @@ namespace BrainTumbler
         InkLabel lblDisc, lblCutLevel;
         FluentCombo cbCutLevel;
         FluentButton btnDisc, btnPlayCut, btnRemoveCut;
-        bool cutContentBusy;
+        bool cutContentBusy, changingCutLevels;
         string cutLevelGameDir;
 
         Surface BuildCutContentPage()
@@ -102,6 +102,14 @@ namespace BrainTumbler
         void WorkOnCutLevels(Action<string> task, string done)
         {
             var gameDir = tbGameDir.Text.Trim();
+            if (cutContentBusy) return;
+            if (done != null && (gameWatch.Enabled || GameRunning()))
+            {
+                lblDisc.Text = DiscHelp;
+                MessageDialog.Show(this, "Cut Content", "Close Psychonauts first.", Severity.Info);
+                return;
+            }
+            changingCutLevels = done != null;
             SetCutContentBusy(true);
             Task.Factory.StartNew(() =>
             {
@@ -113,6 +121,7 @@ namespace BrainTumbler
                 catch (Exception ex) { error = error ?? ex.Message; }
                 OnUi(() =>
                 {
+                    changingCutLevels = false;
                     SetCutContentBusy(false);
                     lblDisc.Text = DiscHelp;
                     ShowCutLevels(levels);
