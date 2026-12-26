@@ -37,7 +37,7 @@ class TestEnhancedGraphics(unittest.TestCase):
         best = EnhancedGraphicsSettings.recommended()
         self.assertGreater(best.draw_distance_scale, 1.0)
         self.assertNotEqual(best.lod_mode, "default")
-        self.assertGreater(best.fov_override, 104)  # the game's own field of view
+        self.assertEqual(best.fov_override, 90)
         self.assertEqual(EnhancedGraphicsSettings.from_dict(best.to_dict()), best)
 
     def test_recommended_is_the_default_once(self) -> None:

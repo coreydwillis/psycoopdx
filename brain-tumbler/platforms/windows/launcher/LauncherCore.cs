@@ -144,7 +144,7 @@ namespace BrainTumbler
                 FogMode = "minimal",
                 AnisotropicFiltering = 16,
                 MsaaSamples = 8,
-                FovOverride = 115,
+                FovOverride = 90,
                 BlurQuality = 8,
                 ShadowResolution = 8,
                 AlphaToCoverage = true,

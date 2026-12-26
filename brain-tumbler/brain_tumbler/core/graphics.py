@@ -101,7 +101,7 @@ class EnhancedGraphicsSettings:
             fog_mode="minimal",
             anisotropic_filtering=16,
             msaa_samples=8,
-            fov_override=115,
+            fov_override=90,
             hud_fix_aspect=True,
             blur_quality=8,
             shadow_resolution=8,
