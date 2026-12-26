@@ -161,7 +161,7 @@ struct EnhancedGraphicsData: Codable, Equatable {
         draw_distance_scale: 4.0,
         fog_mode: "minimal",
         anisotropic_filtering: 16,
-        fov_override: 115,
+        fov_override: 90,
         blur_quality: 8,
         shadow_resolution: 8,
         alpha_to_coverage: true,

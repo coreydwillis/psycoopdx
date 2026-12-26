@@ -273,7 +273,7 @@ New installs start with these, and **Reset to Recommended** brings them back. **
 | Object detail | Ultra (3x) | 1x |
 | Draw distance | 3x | 1x |
 | Distance fog | 2x farther | 1x |
-| Field of view | 115° | 104° |
+| Field of view | 90° | 104° |
 | Anisotropic filtering | 16x | Off |
 | Trilinear filtering, alpha-to-coverage | On | Off |
 | Character shadow resolution | 4x | 1x |

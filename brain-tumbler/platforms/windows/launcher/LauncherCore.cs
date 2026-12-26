@@ -144,7 +144,7 @@ namespace BrainTumbler
                 FogMode = "minimal",
                 AnisotropicFiltering = 16,
                 MsaaSamples = 8,
-                FovOverride = 115,
+                FovOverride = 90,
                 BlurQuality = 8,
                 ShadowResolution = 8,
                 AlphaToCoverage = true,
@@ -1526,11 +1526,12 @@ namespace BrainTumbler
                 UseShellExecute = false,
             };
 
-            var compat = new List<string>();
+            // Override any RUNASADMIN AppCompatFlags\Layers entry written by GOG's offline installer
+            // so Psychonauts.exe launches as the standard user without ERROR_ELEVATION_REQUIRED (740).
+            var compat = new List<string> { "RunAsInvoker" };
             if (fixes.WindowsHighDpiFix) compat.Add("HIGHDPIAWARE");
             if (fixes.WindowsCompatMode) compat.Add("WINXPSP3");
-            if (compat.Count > 0)
-                psi.EnvironmentVariables["__COMPAT_LAYER"] = string.Join(" ", compat);
+            psi.EnvironmentVariables["__COMPAT_LAYER"] = string.Join(" ", compat);
 
             if (!enh.IsDefault || !controls.AutoLevelCameraPitch || tweaks != "")
             {
