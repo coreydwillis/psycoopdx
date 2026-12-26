@@ -19,7 +19,7 @@ description: "Launcher and multiplayer for the original Psychonauts (2005) on Wi
   </div>
 </div>
 
-Brain Tumbler replaces two older apps, Psychonauts Launcher and PsyCoopDX. Versions marked **Pre-release** on the [downloads page]({{ site.releases_url }}) are newer, but less tested in the real game.
+Versions marked **Pre-release** on the [downloads page]({{ site.releases_url }}) are newer, but less tested in the real game.
 
 ## Single Player
 
